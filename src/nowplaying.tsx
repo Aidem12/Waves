@@ -1,8 +1,8 @@
 import { Focusable, GamepadEvent, Menu, MenuItem, showContextMenu } from "@decky/ui";
 import { MouseEvent, useEffect, useRef, useState } from "react";
-import { IoChevronBack, IoChevronForward, IoDiscOutline, IoList, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoShuffle, IoVolumeHigh, IoVolumeLow } from "react-icons/io5";
+import { IoDiscOutline, IoList, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoShuffle, IoVolumeHigh, IoVolumeLow } from "react-icons/io5";
 import { MdLyrics, MdRepeat, MdRepeatOne } from "react-icons/md";
-import { Lyrics, Track, getLyrics, setLyricsOffset } from "./api";
+import { Lyrics, Track, getLyrics } from "./api";
 import { formatTime, strings } from "./i18n";
 import { SongRow } from "./library";
 import { usePlayer } from "./player";
@@ -40,20 +40,14 @@ function LyricsPanel({ track }: { track: Track | null }) {
   const t = strings();
   const state = usePlayer(true);
   const [lyrics, setLyrics] = useState<Lyrics | null>(null);
-  const [offset, setOffset] = useState(0);
   const box = useRef<HTMLDivElement>(null);
-  const browsing = useRef(false);
   const id = track?.id;
   useEffect(() => {
     let alive = true;
     setLyrics(null);
-    setOffset(0);
     if (id) {
-      getLyrics(id).then(value => {
-        if (!alive) return;
-        setLyrics(value ?? { synced: false, lines: [] });
-        setOffset(value?.offset ?? 0);
-      }).catch(() => { if (alive) setLyrics({ synced: false, lines: [] }); });
+      getLyrics(id).then(value => { if (alive) setLyrics(value ?? { synced: false, lines: [] }); })
+        .catch(() => { if (alive) setLyrics({ synced: false, lines: [] }); });
     }
     return () => { alive = false; };
   }, [id]);
@@ -61,21 +55,20 @@ function LyricsPanel({ track }: { track: Track | null }) {
   let active = -1;
   if (lyrics?.synced) {
     for (let index = 0; index < lines.length; index++) {
-      if ((lines[index].time ?? 0) + offset <= state.position + .3) active = index; else break;
+      if ((lines[index].time ?? 0) <= state.position + .3) active = index; else break;
     }
   }
+  // Every new line brings the view back to it, also after moving up or down through the lyrics:
+  // the focus moves with it, so the next press starts from the line being sung.
   useEffect(() => {
-    if (active < 0 || browsing.current) return;
+    if (active < 0) return;
     const node = box.current?.querySelector(`[data-line="${active}"]`) as HTMLElement | null;
-    node?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    if (!node) return;
+    const focused = typeof document !== "undefined" ? document.activeElement : null;
+    if (focused && focused !== node && box.current?.contains(focused)) node.focus?.({ preventScroll: true });
+    node.scrollIntoView?.({ block: "center", behavior: "smooth" });
   }, [active]);
   useEffect(() => { box.current?.scrollTo?.({ top: 0 }); }, [id, lyrics]);
-  const move = (step: number) => {
-    if (!id) return;
-    const next = Math.round((offset + step) * 10) / 10;
-    setOffset(next);
-    void setLyricsOffset(id, next).catch(() => undefined);
-  };
 
   if (!lyrics) {
     return <div className="wv-lyrics-empty wv-fade">
@@ -91,30 +84,19 @@ function LyricsPanel({ track }: { track: Track | null }) {
       <div className="wv-sub" style={{ fontSize: 15, lineHeight: 1.4 }}>{hint}</div>
     </div>;
   }
-  return <div className="wv-lyrics-box wv-fade" key={id}>
-    <div ref={box} className={`wv-lyrics ${lyrics.synced ? "wv-synced" : "wv-plain"}`}
-      onFocus={() => { browsing.current = true; }} onBlur={() => { browsing.current = false; }}>
-      <Focusable flow-children="column">
-        {lines.map((line, index) => {
-          if (!lyrics.synced && !line.text) return <div key={index} style={{ height: 22 }} />;
-          return <Focusable key={index} data-line={index} noFocusRing focusClassName="wv-focused"
-            className={`wv-lyric ${index === active ? "wv-active" : ""} ${index < active ? "wv-past" : ""}`}
-            onActivate={() => { if (line.time != null) state.seek(line.time + offset); }}>
-            {line.text || "• • •"}
-          </Focusable>;
-        })}
-      </Focusable>
-    </div>
-    <Focusable className="wv-lyrics-bar" flow-children="row">
-      {lyrics.synced && <>
-        <Button className="wv-pill wv-small" onActivate={() => move(-.5)} label={t.lyricsEarlier}>
-          <IoChevronBack /> {t.lyricsEarlier}</Button>
-        <span className="wv-sub wv-offset">{t.lyricsOffset(offset)}</span>
-        <Button className="wv-pill wv-small" onActivate={() => move(.5)} label={t.lyricsLater}>
-          {t.lyricsLater} <IoChevronForward /></Button>
-      </>}
-      {lyrics.source === "lrclib" && <span className="wv-dim wv-source">{t.lyricsFrom}</span>}
+  return <div ref={box} key={id} className={`wv-lyrics wv-fade ${lyrics.synced ? "wv-synced" : "wv-plain"}`}>
+    <Focusable flow-children="column">
+      {lines.map((line, index) => {
+        if (!lyrics.synced && !line.text) return <div key={index} style={{ height: 22 }} />;
+        return <Focusable key={index} data-line={index} noFocusRing focusClassName="wv-focused"
+          className={`wv-lyric ${index === active ? "wv-active" : ""} ${index < active ? "wv-past" : ""}`}
+          onActivate={() => { if (line.time != null) state.seek(line.time); }}>
+          {line.text || "• • •"}
+        </Focusable>;
+      })}
     </Focusable>
+    {/* Credit at the very end of the lyrics, only seen when scrolling past the last line. */}
+    {lyrics.source === "lrclib" && <div className="wv-credit">{t.lyricsFrom}</div>}
   </div>;
 }
 

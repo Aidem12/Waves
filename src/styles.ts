@@ -116,11 +116,7 @@ export const CSS = `
 .wv-round.wv-focused { box-shadow: 0 0 0 2px #fff; }
 .wv-np-right { flex: 1; max-width: 620px; min-width: 0; display: flex; flex-direction: column; }
 
-.wv-lyrics-box { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.wv-lyrics-bar { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 0 4px; }
-.wv-pill.wv-small { height: 30px; padding: 0 12px; font-size: 13px; background: rgba(255, 255, 255, .12); }
-.wv-offset { min-width: 90px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
-.wv-source { font-size: 12px; margin-left: 8px; }
+.wv-credit { padding: 28px 12px 0; font-size: 11px; color: rgba(255, 255, 255, .22); }
 .wv-lyrics { flex: 1; min-height: 0; overflow-y: auto; padding: 34vh 6px 40vh; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 80%, transparent); }
 .wv-lyrics::-webkit-scrollbar { display: none; }

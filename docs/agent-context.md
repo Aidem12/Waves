@@ -29,3 +29,5 @@
   portada y fondo para todas (ahora cada canción lleva su imagen); al volver hacia arriba la página no
   llegaba al título (Steam solo desplaza hasta el botón enfocado). Transiciones suaves: fundido de portadas
   y fondo, entrada de títulos, paneles y páginas, y líneas de letra que se aclaran y desenfocan.
+- Después (pedido del dueño): sin botones Adelantar/Retrasar; al cambiar de línea la letra vuelve a la
+  línea en curso aunque se haya movido por ella; el crédito de LRCLIB va al final de la letra, no a la vista.

@@ -43,8 +43,7 @@ Guide for agents (Claude, Codex, Copilot) working in this repository.
   Only `/<token>/track/<id>` (single byte ranges, `206`/`416`) and `/<token>/cover/<album id>`.
   Files are opened with `O_NOFOLLOW` and only while `realpath` still equals the scanned path.
 - `backend/state.py`: queue, position, shuffle, repeat and volume in `DECKY_PLUGIN_SETTINGS_DIR/state.json`
-  (validated: ids are 16 hex digits, ≤ 5000), and `options.json`: online lyrics on/off and the lyrics
-  offset per track (±30 s, + = later).
+  (validated: ids are 16 hex digits, ≤ 5000), and `options.json`: online lyrics on/off.
 - `src/player.ts`: the single player (an `HTMLAudioElement` created on first play, outside React so music
   continues with the page and panel closed). Queue and original order for shuffle, repeat off/all/one,
   previous restarts after 3 s, unplayable songs are skipped (at most 3 toasts in a row), state saved
@@ -66,9 +65,11 @@ Guide for agents (Claude, Codex, Copilot) working in this repository.
 
 - `get_library(refresh)` → `{base, root, missing, truncated, albums: [{id, title, artist, various, loose, year,
   cover, folder, added, duration, tracks: [{id, album, title, artist, track, disc, duration, lyrics, file, added}]}]}`.
-- `get_lyrics(track_id)` → `{synced, lines: [{time, text}], source: file|tags|lrclib|null, offset}`
+- `get_lyrics(track_id)` → `{synced, lines: [{time, text}], source: file|tags|lrclib|null}`
   (`missing: true` for an unknown id, `error: "offline"`, `instrumental: true`).
-- `get_options()`, `set_online_lyrics(enabled)`, `set_lyrics_offset(track_id, seconds)`.
+- `get_options()`, `set_online_lyrics(enabled)`.
+- Lyrics view: each new synced line scrolls back to it and moves the focus there if the focus was in the
+  lyrics. The LRCLIB credit sits after the last line, out of sight (the owner did not want it visible).
 - `get_state()`, `save_state(state)`.
 
 ## Safety rules (do not weaken)

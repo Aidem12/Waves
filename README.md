@@ -26,8 +26,8 @@ Music/
   the only image in it, or the picture stored in the songs.
 - Lyrics: an `.lrc` file with the same name as the song, the lyrics stored in its tags, or, for songs
   without any, [LRCLIB](https://lrclib.net) (free, no account; see below). Lines with times (`[01:02.50]`)
-  follow the song; plain text is shown as it is. If the lyrics run early or late, **Earlier** / **Later**
-  under them move them in half-second steps, kept for that song.
+  follow the song; plain text is shown as it is. After moving through the lyrics, the next line brings
+  the view back to the line being sung.
 - Songs right in `Music` (or in a folder of mixed artists) show their own picture, not one for the whole folder.
 - Formats: MP3, AAC/M4A, FLAC, Ogg Vorbis, Opus, WAV and WebM audio (what Steam's browser can play).
 

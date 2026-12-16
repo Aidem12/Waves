@@ -47,22 +47,21 @@ class Plugin:
         return {**payload, "base": self.server.base}
 
     async def get_lyrics(self, track_id):
-        """Lyrics of a song: its .lrc file, its tags, then LRCLIB (when allowed). Includes the timing offset."""
-        offset = self.options["offsets"].get(track_id, 0.0) if isinstance(track_id, str) else 0.0
+        """Lyrics of a song: its .lrc file, its tags, then LRCLIB (when allowed)."""
         try:
             found = await asyncio.to_thread(self.library.lyrics, track_id)
         except LookupError:
-            return {"synced": False, "lines": [], "missing": True, "offset": 0.0}
+            return {"synced": False, "lines": [], "missing": True}
         if not found["lines"] and self.options["online_lyrics"]:
             details = self.library.details_of(track_id)
             try:
                 online = await asyncio.to_thread(self.online.lyrics, track_id, details)
             except Offline as error:
                 decky.logger.info("LRCLIB not reachable: %s", error)
-                return {**found, "error": "offline", "offset": offset}
+                return {**found, "error": "offline"}
             if online:
                 found = online
-        return {**found, "offset": offset}
+        return found
 
     async def get_options(self):
         return self.options
@@ -77,14 +76,6 @@ class Plugin:
     async def set_online_lyrics(self, enabled):
         if type(enabled) is bool:
             self.options["online_lyrics"] = enabled
-        return await self._save_options()
-
-    async def set_lyrics_offset(self, track_id, offset):
-        cleaned = saved.clean_options({"offsets": {track_id: offset}})["offsets"]
-        if isinstance(track_id, str):
-            self.options["offsets"].pop(track_id, None)
-            self.options["offsets"].update(cleaned)
-            self.options = saved.clean_options(self.options)
         return await self._save_options()
 
     async def get_state(self):

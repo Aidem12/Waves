@@ -129,18 +129,13 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
 
         self.plugin.online.ask = ask
         lyrics = await self.plugin.get_lyrics(track["id"])
-        self.assertEqual(lyrics, {"synced": True, "lines": [{"time": 1.0, "text": "Hola"}], "source": "lrclib",
-                                  "offset": 0.0})
+        self.assertEqual(lyrics, {"synced": True, "lines": [{"time": 1.0, "text": "Hola"}], "source": "lrclib"})
         self.assertEqual(asked, [("search", {"track_name": "S"})])
         await self.plugin.get_lyrics(track["id"])
         self.assertEqual(len(asked), 1)                       # kept in the cache
-        options = await self.plugin.set_lyrics_offset(track["id"], 0.5)
-        self.assertEqual(options["offsets"], {track["id"]: 0.5})
-        self.assertEqual((await self.plugin.get_lyrics(track["id"]))["offset"], 0.5)
-        self.assertEqual((await self.plugin.set_lyrics_offset(track["id"], 0))["offsets"], {})
         # Turned off: nothing is asked.
         self.assertFalse((await self.plugin.set_online_lyrics(False))["online_lyrics"])
-        self.assertEqual(await self.plugin.get_options(), {"online_lyrics": False, "offsets": {}})
+        self.assertEqual(await self.plugin.get_options(), {"online_lyrics": False})
         self.assertTrue((await self.plugin.get_lyrics("x"))["missing"])
         self.assertEqual((await self.plugin.get_state())["queue"], [])
         self.assertTrue(await self.plugin.save_state({"queue": [track["id"]], "index": 0, "position": 12.5,
