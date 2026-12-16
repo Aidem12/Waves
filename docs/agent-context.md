@@ -68,3 +68,11 @@
 - 0.3.1: al abrir la letra (desde la cola u otra página) se coloca al instante en la línea que suena y el
   foco entra por esa línea; antes empezaba arriba y esperaba a la siguiente línea. Las letras vistas en la
   sesión se guardan en memoria (40) para mostrarse sin "Buscando la letra…".
+- 0.3.2: pantalla apagada, visor de capturas encima o consola suspendida. Al volver (visibilitychange, focus,
+  online, RegisterForOnResumeFromSuspend) `player.wake()` relee la posición real y sube `wakes`; la letra se
+  coloca al instante en la línea que suena, se recoloca si el cuadro cambia de tamaño (ResizeObserver) y no
+  desliza si no se ve o el salto es largo. Una letra fallida sin conexión se busca de nuevo al volver. Si el
+  audio de una canción ya empezada falla (conexión caída al suspender), se recarga una vez en el mismo
+  segundo en vez de saltarla; solo sigue sonando si sonaba. Suspender pausa (lo hace Steam) y no se reanuda solo.
+- 0.3.2: `window.WavesNowPlaying` (version 1) comparte con otros plugins (AMV) la canción actual:
+  título, artista, portada y si suena; más `toggle()` y `subscribe()`. Se quita al descargar el plugin.

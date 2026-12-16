@@ -16,9 +16,14 @@ const api = {
     removeRoute: (path) => routes.delete(path),
   },
 };
-globalThis.window = { __DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit: {
-  connect: () => api,
-} };
+const wake = { registered: 0, unregistered: 0 };
+globalThis.window = {
+  __DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit: { connect: () => api },
+  SteamClient: { System: { RegisterForOnResumeFromSuspend: () => {
+    wake.registered++;
+    return { unregister: () => { wake.unregistered++; } };
+  } } },
+};
 globalThis.SP_REACT = {};
 globalThis.SP_JSX = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
 globalThis.DFL = { staticClasses: { Title: "Title" }, Navigation: {} };
@@ -32,6 +37,13 @@ test("adds the page and removes it again", async () => {
   // Without a library (the backend answered nothing) loading does not throw.
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(calls[0], ["get_library", false]);
+  // Waking from sleep is watched while the plugin is loaded, and no longer after.
+  assert.equal(wake.registered, 1);
+  // What is playing is shared with other plugins (nothing yet), and taken back on unload.
+  assert.equal(globalThis.WavesNowPlaying.version, 1);
+  assert.equal(globalThis.WavesNowPlaying.current(), null);
   plugin.onDismount();
+  assert.equal(globalThis.WavesNowPlaying, undefined);
   assert.equal(routes.size, 0);
+  assert.equal(wake.unregistered, 1);
 });

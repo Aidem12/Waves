@@ -1,6 +1,6 @@
 {
   "name": "waves",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Music player for Steam Deck Gaming Mode that plays the albums in your Music folder",
   "type": "module",
   "scripts": {

@@ -37,6 +37,8 @@ export class Player {
   position = 0;
   duration = 0;
   collections: Collections = { favorites: [], playlists: [] };
+  /** Grows each time the screen comes back (screen off, a Steam view on top, waking up): views re-place themselves. */
+  wakes = 0;
 
   private tracks = new Map<string, Track>();
   private albums = new Map<string, Album>();
@@ -50,6 +52,7 @@ export class Player {
   private restored = false;
   private favorites = new Set<string>();
   private collectionsLoaded = false;
+  private recovering: string | null = null;
 
   /** time=true: also called on every position change (about four times a second while playing). */
   subscribe(listener: Listener, time = false): () => void {
@@ -220,7 +223,7 @@ export class Player {
     audio.preload = "auto";
     audio.volume = this.volume;
     audio.addEventListener("play", () => { this.playing = true; this.emit(); });
-    audio.addEventListener("playing", () => { this.failures = 0; });
+    audio.addEventListener("playing", () => { this.failures = 0; this.recovering = null; });
     audio.addEventListener("pause", () => { this.playing = false; this.emit(); this.scheduleSave(); });
     audio.addEventListener("timeupdate", () => {
       this.position = audio.currentTime;
@@ -414,9 +417,31 @@ export class Player {
     }
   }
 
+  /** The screen is back: take the real place of the song (timers may have slept) and let the views re-place. */
+  wake() {
+    const audio = this.audio;
+    if (audio && this.current && this.loadedId === this.current.id && Number.isFinite(audio.currentTime)) {
+      this.position = audio.currentTime;
+      this.playing = !audio.paused;
+    }
+    this.wakes++;
+    this.emit();
+  }
+
   private trackFailed() {
     const track = this.current;
     if (!track) return;
+    // A song that was already going and broke (the connection dropped while the console slept) is loaded
+    // again at the same second, once, instead of being skipped. It only plays on if it was playing.
+    if (this.recovering !== track.id && this.position > 1) {
+      this.recovering = track.id;
+      const wasPlaying = this.playing;
+      this.pendingPosition = this.position;
+      this.loadedId = null;
+      this.playing = false;
+      this.load(wasPlaying);
+      return;
+    }
     this.failures++;
     this.loadedId = null;
     this.playing = false;
