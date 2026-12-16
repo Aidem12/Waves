@@ -75,8 +75,10 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(self.online.lyrics(TRACK, details)["instrumental"], True)
 
     def test_options(self):
-        self.assertEqual(state.clean_options({"online_lyrics": False, "other": 1}), {"online_lyrics": False})
-        self.assertEqual(state.clean_options({"online_lyrics": "no"}), {"online_lyrics": True})
+        self.assertEqual(state.clean_options({"online_lyrics": False, "other": 1}),
+                         {"online_lyrics": False, "volume_toast": True})
+        self.assertEqual(state.clean_options({"online_lyrics": "no", "volume_toast": False}),
+                         {"online_lyrics": True, "volume_toast": False})
 
 
 class CoverTests(unittest.TestCase):

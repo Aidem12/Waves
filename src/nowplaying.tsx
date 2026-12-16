@@ -1,40 +1,18 @@
-import { Focusable, GamepadEvent, Menu, MenuItem, showContextMenu } from "@decky/ui";
-import { MouseEvent, useEffect, useRef, useState } from "react";
+import { Focusable, Menu, MenuItem, showContextMenu } from "@decky/ui";
+import { useEffect, useRef, useState } from "react";
 import { IoDiscOutline, IoList, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoShuffle, IoVolumeHigh, IoVolumeLow } from "react-icons/io5";
 import { MdLyrics, MdRepeat, MdRepeatOne } from "react-icons/md";
 import { Lyrics, Track, getLyrics } from "./api";
 import { formatTime, strings } from "./i18n";
 import { SongRow } from "./library";
 import { usePlayer } from "./player";
-import { Art, Backdrop, Button, albumTitle, trackArtist } from "./ui";
+import { Art, Backdrop, Button, SEEK_STEP, VOLUME_STEP, albumTitle, fraction, sideways, trackArtist } from "./ui";
 
 type Panel = "lyrics" | "queue" | null;
-const DIR_LEFT = 11;
-const DIR_RIGHT = 12;
-const SEEK_STEP = 10;
-const VOLUME_STEP = .05;
 const QUEUE_SHOWN = 100;
 
 // The panel chosen last stays chosen while Steam runs.
 let savedPanel: Panel | undefined;
-
-/** Left/right on a focused bar changes it instead of moving the focus. */
-function sideways(step: (direction: number) => void) {
-  return (event: GamepadEvent) => {
-    const button = event.detail.button;
-    if (button !== DIR_LEFT && button !== DIR_RIGHT) return;
-    step(button === DIR_LEFT ? -1 : 1);
-    event.preventDefault();
-    event.stopPropagation();
-  };
-}
-
-/** Where a tap landed on a bar, from 0 to 1; null for clicks made by the controller. */
-function fraction(event: MouseEvent<HTMLDivElement>): number | null {
-  if (event.detail === 0) return null;
-  const box = event.currentTarget.getBoundingClientRect();
-  return box.width ? Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) : null;
-}
 
 function LyricsPanel({ track }: { track: Track | null }) {
   const t = strings();

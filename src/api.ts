@@ -17,7 +17,7 @@ export type Lyrics = {
   synced: boolean; lines: LyricLine[]; missing?: boolean; source?: "file" | "tags" | "lrclib" | null;
   error?: "offline"; instrumental?: boolean;
 };
-export type Options = { online_lyrics: boolean };
+export type Options = { online_lyrics: boolean; volume_toast: boolean };
 export type Repeat = "off" | "all" | "one";
 export type SavedState = {
   queue: string[]; original: string[]; index: number; position: number; shuffle: boolean; repeat: Repeat;
@@ -28,5 +28,6 @@ export const getLibrary = callable<[boolean], Library>("get_library");
 export const getLyrics = callable<[string], Lyrics>("get_lyrics");
 export const getOptions = callable<[], Options>("get_options");
 export const setOnlineLyrics = callable<[boolean], Options>("set_online_lyrics");
+export const setVolumeToast = callable<[boolean], Options>("set_volume_toast");
 export const getState = callable<[], SavedState>("get_state");
 export const saveState = callable<[SavedState], boolean>("save_state");

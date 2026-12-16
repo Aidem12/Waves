@@ -135,7 +135,9 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(asked), 1)                       # kept in the cache
         # Turned off: nothing is asked.
         self.assertFalse((await self.plugin.set_online_lyrics(False))["online_lyrics"])
-        self.assertEqual(await self.plugin.get_options(), {"online_lyrics": False})
+        self.assertEqual(await self.plugin.get_options(), {"online_lyrics": False, "volume_toast": True})
+        self.assertFalse((await self.plugin.set_volume_toast(False))["volume_toast"])
+        self.assertTrue((await self.plugin.set_volume_toast("yes"))["online_lyrics"] is False)
         self.assertTrue((await self.plugin.get_lyrics("x"))["missing"])
         self.assertEqual((await self.plugin.get_state())["queue"], [])
         self.assertTrue(await self.plugin.save_state({"queue": [track["id"]], "index": 0, "position": 12.5,
@@ -143,6 +145,27 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
         restored = await self.plugin.get_state()
         self.assertEqual((restored["queue"], restored["position"], restored["repeat"], restored["volume"]),
                          ([track["id"]], 12.5, "all", 0.5))
+
+    async def test_lrclib_before_lyrics_in_tags(self):
+        folder = self.home / "Music" / "Album"
+        (folder / "l.flac").write_bytes(samples.flac([("TITLE", "L"), ("LYRICS", "De la etiqueta")]))
+        (folder / "m.flac").write_bytes(samples.flac([("TITLE", "M"), ("LYRICS", "Solo la etiqueta")]))
+        tracks = {t["title"]: t["id"] for t in (await self.plugin.get_library(True))["albums"][0]["tracks"]}
+
+        def ask(endpoint, params):
+            if params.get("track_name") == "L":
+                return [{"duration": 10, "syncedLyrics": "[00:01.00]De internet", "plainLyrics": "De internet"}]
+            return []
+
+        self.plugin.online.ask = ask
+        found = await self.plugin.get_lyrics(tracks["L"])
+        self.assertEqual((found["source"], found["lines"][0]["text"]), ("lrclib", "De internet"))
+        # LRCLIB has nothing: the lyrics in the tags are shown.
+        found = await self.plugin.get_lyrics(tracks["M"])
+        self.assertEqual((found["source"], found["lines"][0]["text"]), ("tags", "Solo la etiqueta"))
+        # Turned off: the tags again, without asking.
+        await self.plugin.set_online_lyrics(False)
+        self.assertEqual((await self.plugin.get_lyrics(tracks["L"]))["source"], "tags")
 
 
 if __name__ == "__main__":

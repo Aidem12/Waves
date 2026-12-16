@@ -1,5 +1,5 @@
 import { Focusable, GamepadEvent } from "@decky/ui";
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { MouseEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { IoMusicalNotes } from "react-icons/io5";
 import { Album, Track } from "./api";
 import { strings } from "./i18n";
@@ -19,6 +19,29 @@ export function albumArtist(album: Album | null | undefined): string {
 
 export function trackArtist(track: Track | null | undefined): string {
   return track?.artist || albumArtist(player.album(track?.album));
+}
+
+const DIR_LEFT = 11;
+const DIR_RIGHT = 12;
+export const SEEK_STEP = 10;
+export const VOLUME_STEP = .05;
+
+/** Left/right on a focused bar changes it instead of moving the focus. */
+export function sideways(step: (direction: number) => void) {
+  return (event: GamepadEvent) => {
+    const button = event.detail.button;
+    if (button !== DIR_LEFT && button !== DIR_RIGHT) return;
+    step(button === DIR_LEFT ? -1 : 1);
+    event.preventDefault();
+    event.stopPropagation();
+  };
+}
+
+/** Where a tap landed on a bar, from 0 to 1; null for clicks made by the controller. */
+export function fraction(event: MouseEvent<HTMLDivElement>): number | null {
+  if (event.detail === 0) return null;
+  const box = event.currentTarget.getBoundingClientRect();
+  return box.width ? Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) : null;
 }
 
 type Layer = { key: number; url: string | null; shown: boolean };

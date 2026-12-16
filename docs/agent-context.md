@@ -31,3 +31,6 @@
   y fondo, entrada de títulos, paneles y páginas, y líneas de letra que se aclaran y desenfocan.
 - Después (pedido del dueño): sin botones Adelantar/Retrasar; al cambiar de línea la letra vuelve a la
   línea en curso aunque se haya movido por ella; el crédito de LRCLIB va al final de la letra, no a la vista.
+- Después: la letra de LRCLIB va antes que la de las etiquetas (el dueño la prefiere); el `.lrc` sigue
+  primero. El panel de acceso rápido tiene el aspecto de Reproduciendo: portada difuminada de fondo,
+  portada grande, controles redondos y barras propias de progreso y volumen.

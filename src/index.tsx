@@ -1,17 +1,20 @@
-import { definePlugin, routerHook } from "@decky/api";
+import { definePlugin, routerHook, toaster } from "@decky/api";
 import {
-  ButtonItem, DialogButton, Focusable, GamepadEvent, Navigation, PanelSection, PanelSectionRow, SliderField,
-  ToggleField, staticClasses,
+  Focusable, GamepadEvent, Navigation, PanelSection, PanelSectionRow, ToggleField, staticClasses,
 } from "@decky/ui";
 import { FocusEvent, useEffect, useRef, useState } from "react";
-import { IoAlbums, IoMusicalNotes, IoPause, IoPlay, IoPlayBack, IoPlayForward } from "react-icons/io5";
-import { Options, getOptions, setOnlineLyrics } from "./api";
+import {
+  IoAlbums, IoMusicalNotes, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoVolumeHigh, IoVolumeLow,
+} from "react-icons/io5";
+import { Options, getOptions, setOnlineLyrics, setVolumeToast } from "./api";
 import { formatTime, loadSteamLanguage, strings } from "./i18n";
 import { AlbumView, LibraryView, Tab } from "./library";
 import { NowPlaying } from "./nowplaying";
 import { player, usePlayer } from "./player";
 import { CSS } from "./styles";
-import { Art, albumTitle, trackArtist } from "./ui";
+import {
+  Art, Backdrop, Button, SEEK_STEP, VOLUME_STEP, albumTitle, fraction, sideways, trackArtist,
+} from "./ui";
 
 const ROUTE = "/waves";
 const BUMPER_LEFT = 5;
@@ -88,9 +91,6 @@ function WavesPage() {
   </div>;
 }
 
-const iconButton = { minWidth: 0, width: "auto", flex: 1, height: 40, padding: 0, display: "flex",
-  alignItems: "center", justifyContent: "center" };
-
 function Panel() {
   const t = strings();
   const state = usePlayer(true);
@@ -101,7 +101,9 @@ function Panel() {
   }, []);
   const track = state.current;
   const album = state.album(track?.album);
+  const cover = track?.cover ?? album?.cover;
   const length = state.duration || track?.duration || 0;
+  const progress = length ? Math.min(100, state.position * 100 / length) : 0;
   const library = state.library;
   let notice: string | null = null;
   if (!library && state.loading) notice = t.scanning;
@@ -111,46 +113,47 @@ function Panel() {
   return <PanelSection>
     <style>{CSS}</style>
     <PanelSectionRow>
-      <div className="wv-panel-card">
-        <Art cover={track?.cover ?? album?.cover} size={64} radius={8} eager />
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="wv-panel-title wv-ellipsis">{track?.title ?? t.notPlaying}</div>
-          <div className="wv-panel-sub wv-ellipsis">{track ? trackArtist(track) : ""}</div>
-          <div className="wv-panel-sub wv-ellipsis">{track ? albumTitle(album) : ""}</div>
-        </div>
+      <div className="wv-qam">
+        <Backdrop cover={cover} />
+        <Focusable className="wv-qam-body" flow-children="column">
+          <Art cover={cover} size={156} radius={10} eager className={`wv-qam-cover ${state.playing ? "" : "wv-paused"}`} />
+          <div key={track?.id ?? "none"} className="wv-qam-text wv-fade">
+            <div className="wv-qam-title wv-ellipsis">{track?.title ?? t.notPlaying}</div>
+            <div className="wv-qam-sub wv-ellipsis">{track ? trackArtist(track) : ""}</div>
+            <div className="wv-qam-sub wv-ellipsis">{track ? albumTitle(album) : ""}</div>
+          </div>
+          {track && <Focusable noFocusRing className="wv-bar" focusClassName="wv-focused" onOKActionDescription={t.seek}
+            onGamepadDirection={sideways(direction => state.seekBy(direction * SEEK_STEP))}
+            onClick={event => { const at = fraction(event); if (at != null && length) state.seek(at * length); }}>
+            <div className="wv-bar-track"><div className="wv-bar-fill" style={{ width: `${progress}%` }} /></div>
+            <div className="wv-times">
+              <span>{formatTime(state.position)}</span>
+              <span>{formatTime(length ? length - state.position : null, true)}</span>
+            </div>
+          </Focusable>}
+          <Focusable className="wv-qam-controls" flow-children="row">
+            <Button className="wv-ctl" onActivate={() => state.previous()}><IoPlayBack size={26} /></Button>
+            <Button className="wv-ctl wv-big" preferred onActivate={() => state.toggle()} label={t.hints.playPause}>
+              {state.playing ? <IoPause size={36} /> : <IoPlay size={36} />}</Button>
+            <Button className="wv-ctl" onActivate={() => state.next()}><IoPlayForward size={26} /></Button>
+          </Focusable>
+          <Focusable noFocusRing className="wv-volume" focusClassName="wv-focused" onOKActionDescription={t.volume}
+            onGamepadDirection={sideways(direction => state.setVolume(state.volume + direction * VOLUME_STEP))}
+            onClick={event => { const at = fraction(event); if (at != null) state.setVolume(at); }}>
+            <IoVolumeLow size={16} />
+            <div className="wv-bar"><div className="wv-bar-track">
+              <div className="wv-bar-fill" style={{ width: `${state.volume * 100}%` }} /></div></div>
+            <IoVolumeHigh size={16} />
+          </Focusable>
+          <Focusable className="wv-qam-links" flow-children="row">
+            <Button className={`wv-qam-link ${track ? "" : "wv-off"}`} label={t.nowPlaying}
+              onActivate={() => { if (track) openPage({ kind: "now" }); }}>
+              <IoMusicalNotes size={18} /><span className="wv-ellipsis">{t.nowPlaying}</span></Button>
+            <Button className="wv-qam-link" label={t.library} onActivate={() => openPage({ kind: "library" })}>
+              <IoAlbums size={18} /><span className="wv-ellipsis">{t.library}</span></Button>
+          </Focusable>
+        </Focusable>
       </div>
-    </PanelSectionRow>
-    {track && <PanelSectionRow>
-      <div style={{ padding: "4px 2px 0" }}>
-        <div className="wv-bar-track" style={{ height: 4 }}>
-          <div className="wv-bar-fill" style={{ width: `${length ? Math.min(100, state.position * 100 / length) : 0}%` }} />
-        </div>
-        <div className="wv-times" style={{ marginTop: 4 }}>
-          <span>{formatTime(state.position)}</span><span>{formatTime(length ? length - state.position : null, true)}</span>
-        </div>
-      </div>
-    </PanelSectionRow>}
-    <PanelSectionRow>
-      <Focusable style={{ display: "flex", gap: 6, marginTop: 6 }} flow-children="row">
-        <DialogButton style={iconButton} disabled={!track} onClick={() => state.previous()}><IoPlayBack /></DialogButton>
-        <DialogButton style={iconButton} disabled={!track} onClick={() => state.toggle()}>
-          {state.playing ? <IoPause /> : <IoPlay />}</DialogButton>
-        <DialogButton style={iconButton} disabled={!track} onClick={() => state.next()}><IoPlayForward /></DialogButton>
-      </Focusable>
-    </PanelSectionRow>
-    <PanelSectionRow>
-      <SliderField label={t.volume} value={Math.round(state.volume * 100)} min={0} max={100} step={5}
-        onChange={value => state.setVolume(value / 100)} />
-    </PanelSectionRow>
-    <PanelSectionRow>
-      <ButtonItem layout="below" disabled={!track} onClick={() => openPage({ kind: "now" })}>
-        <span style={{ display: "flex", alignItems: "center", gap: 10 }}><IoMusicalNotes /> {t.nowPlaying}</span>
-      </ButtonItem>
-    </PanelSectionRow>
-    <PanelSectionRow>
-      <ButtonItem layout="below" onClick={() => openPage({ kind: "library" })}>
-        <span style={{ display: "flex", alignItems: "center", gap: 10 }}><IoAlbums /> {t.library}</span>
-      </ButtonItem>
     </PanelSectionRow>
     {options && <PanelSectionRow>
       <ToggleField label={t.onlineLyrics} description={t.onlineLyricsHint} checked={options.online_lyrics}
@@ -159,21 +162,75 @@ function Panel() {
           setOnlineLyrics(value).then(saved => { if (saved) setOptions(saved); }).catch(() => undefined);
         }} />
     </PanelSectionRow>}
+    {options && <PanelSectionRow>
+      <ToggleField label={t.volumeToast} description={t.volumeToastHint} checked={options.volume_toast}
+        onChange={value => {
+          volumeToast = value;
+          setOptions({ ...options, volume_toast: value });
+          setVolumeToast(value).then(saved => { if (saved) { setOptions(saved); volumeToast = saved.volume_toast; } })
+            .catch(() => undefined);
+        }} />
+    </PanelSectionRow>}
     {notice && <PanelSectionRow><div style={{ fontSize: 12, opacity: .85 }}>{notice}</div></PanelSectionRow>}
     <PanelSectionRow><div style={{ fontSize: 12, opacity: .7 }}>{t.controlsHelp}</div></PanelSectionRow>
   </PanelSection>;
+}
+
+// The song shows in a notice when the console volume changes (once every few seconds, while playing).
+const TOAST_GAP_MS = 4000;
+let volumeToast = true;
+let lastToast = 0;
+
+function showSong() {
+  const track = player.current;
+  if (!volumeToast || !track || !player.playing) return;
+  const now = Date.now();
+  if (now - lastToast < TOAST_GAP_MS) return;
+  lastToast = now;
+  const album = player.album(track.album);
+  const url = player.coverUrl(track.cover ?? album?.cover);
+  toaster.toast({
+    title: track.title,
+    body: [trackArtist(track), albumTitle(album)].filter(Boolean).join(" — "),
+    logo: url ? <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 4 }} />
+      : undefined,
+    icon: <IoMusicalNotes />,
+    duration: 3000,
+    playSound: false,
+    onClick: () => openPage({ kind: "now" }),
+  });
+}
+
+type Unregister = { unregister: () => void } | undefined;
+
+function watchVolume(): () => void {
+  const audio = (window as unknown as { SteamClient?: { System?: { Audio?: {
+    RegisterForVolumeButtonPressed?: (callback: (up: boolean) => void) => Unregister;
+    RegisterForDeviceVolumeChanged?: (callback: (device: number, type: number, volume: number) => void) => Unregister;
+  } } } }).SteamClient?.System?.Audio;
+  const handles: Unregister[] = [];
+  try {
+    handles.push(audio?.RegisterForVolumeButtonPressed?.(() => showSong()));
+    handles.push(audio?.RegisterForDeviceVolumeChanged?.(() => showSong()));
+  } catch {
+    // An older or newer Steam without these: no notice.
+  }
+  return () => handles.forEach(handle => { try { handle?.unregister(); } catch { /* already gone */ } });
 }
 
 export default definePlugin(() => {
   void loadSteamLanguage();
   routerHook.addRoute(ROUTE, WavesPage, { exact: true });
   void player.refresh(false);
+  getOptions().then(value => { if (value) volumeToast = value.volume_toast; }).catch(() => undefined);
+  const stopWatching = watchVolume();
   return {
     name: "Waves",
     titleView: <div className={staticClasses.Title}>Waves</div>,
     content: <Panel />,
     icon: <IoMusicalNotes />,
     onDismount() {
+      stopWatching();
       player.destroy();
       routerHook.removeRoute(ROUTE);
     },

@@ -70,15 +70,16 @@ def save(path, state):
 
 
 def default_options():
-    return {"online_lyrics": True}
+    return {"online_lyrics": True, "volume_toast": True}
 
 
 def clean_options(data):
     options = default_options()
     if not isinstance(data, dict):
         return options
-    if isinstance(data.get("online_lyrics"), bool):
-        options["online_lyrics"] = data["online_lyrics"]
+    for key in options:
+        if isinstance(data.get(key), bool):
+            options[key] = data[key]
     return options
 
 

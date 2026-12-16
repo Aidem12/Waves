@@ -139,8 +139,33 @@ export const CSS = `
 .wv-mode.wv-focused { box-shadow: 0 0 0 2px #fff; }
 .wv-queue-title { font-size: 18px; font-weight: 700; margin: 4px 0 2px; }
 
-.wv-panel-card { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 14px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .04)); }
-.wv-panel-title { font-size: 15px; font-weight: 700; }
-.wv-panel-sub { font-size: 13px; color: rgba(235, 235, 245, .6); }
+/* The Quick Access panel: a small Now Playing, blurred cover behind it. */
+.wv-qam { position: relative; overflow: hidden; border-radius: 16px; background: #0b0b0d; color: #fff;
+  margin: 2px 0 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, .45);
+  font-family: "SF Pro Display", "SF Pro Text", -apple-system, "Helvetica Neue", "Motiva Sans", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+.wv-qam .wv-bg { inset: -90px; filter: blur(46px) saturate(1.8) brightness(.62); }
+.wv-qam-body { position: relative; display: flex; flex-direction: column; padding: 18px 14px 12px; }
+.wv-qam-cover { align-self: center; box-shadow: 0 16px 34px rgba(0, 0, 0, .55);
+  transition: transform .45s cubic-bezier(.2, .9, .3, 1.2); }
+.wv-qam-cover.wv-paused { transform: scale(.88); }
+.wv-qam-text { text-align: center; margin-top: 14px; min-width: 0; }
+.wv-qam-title { font-size: 17px; font-weight: 700; }
+.wv-qam-sub { font-size: 13px; color: rgba(255, 255, 255, .62); margin-top: 1px; }
+.wv-qam .wv-bar { padding-top: 10px; }
+.wv-qam .wv-bar-track { height: 5px; }
+.wv-qam .wv-bar.wv-focused .wv-bar-track, .wv-qam .wv-volume.wv-focused .wv-bar-track { height: 8px; }
+.wv-qam .wv-times { font-size: 11px; margin-top: 5px; }
+.wv-qam-controls { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 4px 0 2px; }
+.wv-qam .wv-ctl { width: 46px; height: 46px; }
+.wv-qam .wv-ctl.wv-big { width: 58px; height: 58px; }
+.wv-qam .wv-volume { gap: 10px; padding: 6px 2px; }
+.wv-qam .wv-volume .wv-bar { padding: 0; }
+.wv-qam-links { display: flex; gap: 8px; margin-top: 8px; }
+.wv-qam-link { flex: 1; min-width: 0; height: 52px; border-radius: 12px; background: rgba(255, 255, 255, .14);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 6px;
+  box-sizing: border-box; font-size: 12px; font-weight: 600; color: #fff; transition: background .15s, transform .15s; }
+.wv-qam-link span { max-width: 100%; }
+.wv-qam-link.wv-focused { background: rgba(255, 255, 255, .26); box-shadow: 0 0 0 2px #fff; }
+.wv-qam-link.wv-off { opacity: .45; }
 `;

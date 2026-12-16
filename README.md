@@ -24,8 +24,8 @@ Music/
   the file and folder names are used (`01 - Song.mp3` → track 1, "Song").
 - The cover is `cover`, `folder`, `front` or `album` (`.jpg`, `.png`, `.webp`) in the album folder,
   the only image in it, or the picture stored in the songs.
-- Lyrics: an `.lrc` file with the same name as the song, the lyrics stored in its tags, or, for songs
-  without any, [LRCLIB](https://lrclib.net) (free, no account; see below). Lines with times (`[01:02.50]`)
+- Lyrics: an `.lrc` file with the same name as the song, then [LRCLIB](https://lrclib.net) (free, no
+  account; see below), then the lyrics stored in its tags (used when LRCLIB is off, offline or has none). Lines with times (`[01:02.50]`)
   follow the song; plain text is shown as it is. After moving through the lyrics, the next line brings
   the view back to the line being sung.
 - Songs right in `Music` (or in a folder of mixed artists) show their own picture, not one for the whole folder.
@@ -36,7 +36,10 @@ Open the Library (or choose Refresh) to see new albums: only new or changed file
 
 ## Using it
 
-- **Quick Access panel:** what is playing, previous / play / next, volume, and the Library and Now Playing pages.
+- **Quick Access panel:** a small Now Playing with the same look (blurred cover, controls, progress and
+  volume), and the Library and Now Playing pages.
+- **Volume notice:** pressing the volume buttons while music plays shows the song in a Steam notice
+  (turn it off with **Show the song when changing the volume**).
 - **Library:** albums (by recently added, title or artist) or all songs. **Y** opens Play Next / Add to Queue.
 - **Album:** Play, Shuffle, or start from any song.
 - **Now Playing:** big cover on a blurred background, progress, controls and volume, with lyrics or the
@@ -48,7 +51,7 @@ Waves remembers the queue, the song and the position, and continues from there a
 
 ## Online lyrics
 
-When a song has no lyrics of its own, Waves asks LRCLIB once, with only the song's title, artist,
+When a song has no `.lrc` file next to it, Waves asks LRCLIB once (even if its tags hold lyrics), with only the song's title, artist,
 album and length, and keeps the answer in its data folder (songs without lyrics are asked again after
 three days). Turn it off with **Find lyrics online** in the Quick Access panel.
 

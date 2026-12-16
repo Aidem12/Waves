@@ -47,20 +47,25 @@ class Plugin:
         return {**payload, "base": self.server.base}
 
     async def get_lyrics(self, track_id):
-        """Lyrics of a song: its .lrc file, its tags, then LRCLIB (when allowed)."""
+        """Lyrics of a song: its .lrc file, then LRCLIB (when allowed), then the lyrics in its tags.
+
+        The owner prefers LRCLIB over lyrics embedded in the file (often plain or badly timed); those
+        are only shown when LRCLIB is off, unreachable or has nothing for the song.
+        """
         try:
             found = await asyncio.to_thread(self.library.lyrics, track_id)
         except LookupError:
             return {"synced": False, "lines": [], "missing": True}
-        if not found["lines"] and self.options["online_lyrics"]:
-            details = self.library.details_of(track_id)
-            try:
-                online = await asyncio.to_thread(self.online.lyrics, track_id, details)
-            except Offline as error:
-                decky.logger.info("LRCLIB not reachable: %s", error)
-                return {**found, "error": "offline"}
-            if online:
-                found = online
+        if found.get("source") == "file" or not self.options["online_lyrics"]:
+            return found
+        details = self.library.details_of(track_id)
+        try:
+            online = await asyncio.to_thread(self.online.lyrics, track_id, details)
+        except Offline as error:
+            decky.logger.info("LRCLIB not reachable: %s", error)
+            return found if found["lines"] else {**found, "error": "offline"}
+        if online and (online.get("lines") or not found["lines"]):
+            return online
         return found
 
     async def get_options(self):
@@ -76,6 +81,11 @@ class Plugin:
     async def set_online_lyrics(self, enabled):
         if type(enabled) is bool:
             self.options["online_lyrics"] = enabled
+        return await self._save_options()
+
+    async def set_volume_toast(self, enabled):
+        if type(enabled) is bool:
+            self.options["volume_toast"] = enabled
         return await self._save_options()
 
     async def get_state(self):
