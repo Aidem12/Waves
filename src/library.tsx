@@ -80,7 +80,7 @@ function AlbumGrid({ albums, openAlbum }: { albums: Album[]; openAlbum: (id: str
         navEntryPreferPosition={MAINTAIN_X}>
         {row.map(album => <Button key={album.id} className="wv-tile" label={strings().hints.open}
           onActivate={() => openAlbum(album.id)} onOptions={event => albumMenu(album, event.target ?? undefined)}>
-          <Art album={album} size={TILE - 16} />
+          <Art cover={album.cover} size={TILE - 16} />
           <div className="wv-tile-title wv-ellipsis">{albumTitle(album)}</div>
           <div className="wv-tile-sub wv-sub wv-ellipsis">{albumArtist(album)}</div>
         </Button>)}
@@ -96,7 +96,7 @@ export function SongRow({ track, current, playing, onActivate, onOptions, cover,
   return <Button className={`wv-row ${current ? "wv-current" : ""}`} onActivate={onActivate}
     onOptions={event => onOptions(event.target ?? undefined)}>
     {cover
-      ? <div style={{ position: "relative" }}><Art album={player.album(track.album)} size={42} radius={6} />
+      ? <div style={{ position: "relative" }}><Art cover={track.cover} size={42} radius={6} />
         {current && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center",
           justifyContent: "center", background: "rgba(0,0,0,.45)", borderRadius: 6 }}><Equalizer playing={playing} /></div>}
       </div>
@@ -116,7 +116,7 @@ export function MiniPlayer({ openNow }: { openNow: () => void }) {
   if (!track) return null;
   return <Focusable className="wv-mini" flow-children="row">
     <Button className="wv-row" onActivate={openNow} label={t.nowPlaying}>
-      <Art album={state.album(track.album)} size={46} radius={8} />
+      <Art cover={track.cover} size={46} radius={8} eager />
       <div className="wv-mini-main" style={{ minWidth: 0 }}>
         <div className="wv-row-title wv-ellipsis" style={{ fontWeight: 600 }}>{track.title}</div>
         <div className="wv-row-sub wv-sub wv-ellipsis">{trackArtist(track)}</div>
@@ -156,7 +156,7 @@ export function LibraryView({ tab, onTab, openAlbum, openNow }: {
   else if (library && !library.albums.length) notice = t.emptyHint(library.root);
 
   return <>
-    <div className="wv-header">
+    <div className="wv-header wv-top">
       <div className="wv-large-title">{t.library}</div>
       <Focusable style={{ display: "flex", gap: 10, alignItems: "center" }} flow-children="row">
         <div className="wv-segments">
@@ -202,8 +202,8 @@ export function AlbumView({ id, openNow }: { id: string; openNow: () => void }) 
   const minutes = Math.max(1, Math.round(album.duration / 60));
   const current = state.current;
   return <>
-    <div className="wv-album-head">
-      <Art album={album} size={240} radius={12} />
+    <div className="wv-album-head wv-top">
+      <Art cover={album.cover} size={240} radius={12} eager />
       <div style={{ minWidth: 0, paddingBottom: 4 }}>
         <div className="wv-album-title">{albumTitle(album)}</div>
         <div className="wv-album-artist wv-accent">{artist}</div>

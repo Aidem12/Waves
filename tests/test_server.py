@@ -120,7 +120,27 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
         (self.home / "Music" / "Album" / "t.flac").write_bytes(samples.flac([("TITLE", "T")]))
         self.assertEqual(len((await self.plugin.get_library())["albums"][0]["tracks"]), 1)
         self.assertEqual(len((await self.plugin.get_library(True))["albums"][0]["tracks"]), 2)
-        self.assertEqual(await self.plugin.get_lyrics(track["id"]), {"synced": False, "lines": []})
+        # No lyrics in the folder or the tags: LRCLIB is asked with the song's details (simulated here).
+        asked = []
+
+        def ask(endpoint, params):
+            asked.append((endpoint, params))
+            return [{"duration": 10, "syncedLyrics": "[00:01.00]Hola", "plainLyrics": "Hola"}]
+
+        self.plugin.online.ask = ask
+        lyrics = await self.plugin.get_lyrics(track["id"])
+        self.assertEqual(lyrics, {"synced": True, "lines": [{"time": 1.0, "text": "Hola"}], "source": "lrclib",
+                                  "offset": 0.0})
+        self.assertEqual(asked, [("search", {"track_name": "S"})])
+        await self.plugin.get_lyrics(track["id"])
+        self.assertEqual(len(asked), 1)                       # kept in the cache
+        options = await self.plugin.set_lyrics_offset(track["id"], 0.5)
+        self.assertEqual(options["offsets"], {track["id"]: 0.5})
+        self.assertEqual((await self.plugin.get_lyrics(track["id"]))["offset"], 0.5)
+        self.assertEqual((await self.plugin.set_lyrics_offset(track["id"], 0))["offsets"], {})
+        # Turned off: nothing is asked.
+        self.assertFalse((await self.plugin.set_online_lyrics(False))["online_lyrics"])
+        self.assertEqual(await self.plugin.get_options(), {"online_lyrics": False, "offsets": {}})
         self.assertTrue((await self.plugin.get_lyrics("x"))["missing"])
         self.assertEqual((await self.plugin.get_state())["queue"], [])
         self.assertTrue(await self.plugin.save_state({"queue": [track["id"]], "index": 0, "position": 12.5,

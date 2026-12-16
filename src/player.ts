@@ -62,8 +62,9 @@ export class Player {
   album(id: string | undefined): Album | null { return id ? this.albums.get(id) ?? null : null; }
   get albumList(): Album[] { return this.library?.albums ?? []; }
 
-  coverUrl(album: Album | null | undefined): string | null {
-    return album?.cover && this.library?.base ? `${this.library.base}/cover/${album.cover}` : null;
+  /** URL of a cover from the media server ("<id>?v=<version>" of an album or a song). */
+  coverUrl(cover: string | null | undefined): string | null {
+    return cover && this.library?.base ? `${this.library.base}/cover/${cover}` : null;
   }
 
   async refresh(scan: boolean) {

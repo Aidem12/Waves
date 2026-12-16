@@ -64,3 +64,33 @@ def save(path, state):
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
+
+
+# Options: online lyrics on or off, and the lyrics timing correction of each song (seconds, + = later).
+MAX_OFFSETS = 5000
+MAX_OFFSET = 30.0
+
+
+def default_options():
+    return {"online_lyrics": True, "offsets": {}}
+
+
+def clean_options(data):
+    options = default_options()
+    if not isinstance(data, dict):
+        return options
+    if isinstance(data.get("online_lyrics"), bool):
+        options["online_lyrics"] = data["online_lyrics"]
+    offsets = data.get("offsets")
+    if isinstance(offsets, dict):
+        for key, value in list(offsets.items())[-MAX_OFFSETS:]:
+            if isinstance(key, str) and TRACK_ID.match(key) and number(value, -MAX_OFFSET, MAX_OFFSET, None):
+                options["offsets"][key] = round(number(value, -MAX_OFFSET, MAX_OFFSET, 0.0), 2)
+    return options
+
+
+def load_options(path):
+    try:
+        return clean_options(json.loads(Path(path).read_text(encoding="utf8")))
+    except (OSError, ValueError):
+        return default_options()

@@ -24,8 +24,11 @@ Music/
   the file and folder names are used (`01 - Song.mp3` → track 1, "Song").
 - The cover is `cover`, `folder`, `front` or `album` (`.jpg`, `.png`, `.webp`) in the album folder,
   the only image in it, or the picture stored in the songs.
-- Lyrics: an `.lrc` file with the same name as the song, or the lyrics stored in its tags.
-  Lines with times (`[01:02.50]`) follow the song; plain text is shown as it is.
+- Lyrics: an `.lrc` file with the same name as the song, the lyrics stored in its tags, or, for songs
+  without any, [LRCLIB](https://lrclib.net) (free, no account; see below). Lines with times (`[01:02.50]`)
+  follow the song; plain text is shown as it is. If the lyrics run early or late, **Earlier** / **Later**
+  under them move them in half-second steps, kept for that song.
+- Songs right in `Music` (or in a folder of mixed artists) show their own picture, not one for the whole folder.
 - Formats: MP3, AAC/M4A, FLAC, Ogg Vorbis, Opus, WAV and WebM audio (what Steam's browser can play).
 
 You can copy albums from Gaming Mode with FileTree, or over the network or a USB drive.
@@ -42,6 +45,12 @@ Open the Library (or choose Refresh) to see new albums: only new or changed file
   10 seconds, **B** back. On the progress and volume bars, left/right changes them.
 
 Waves remembers the queue, the song and the position, and continues from there after a restart.
+
+## Online lyrics
+
+When a song has no lyrics of its own, Waves asks LRCLIB once, with only the song's title, artist,
+album and length, and keeps the answer in its data folder (songs without lyrics are asked again after
+three days). Turn it off with **Find lyrics online** in the Quick Access panel.
 
 ## How it plays
 

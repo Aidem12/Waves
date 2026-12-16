@@ -89,7 +89,8 @@ class Library:
         self.scan_lock = threading.Lock()
         self.payload = None
         self.paths = {}            # track id -> absolute path
-        self.covers = {}           # album id -> ("file" | "tag", absolute path)
+        self.covers = {}           # album or track id -> ("file" | "tag", absolute path)
+        self.details = {}          # track id -> what an online lyrics search needs
         self.pictures = OrderedDict()
         self.cache = self._load_cache()
 
@@ -119,8 +120,11 @@ class Library:
     def scan(self):
         with self.scan_lock:
             payload, paths, covers, files = self._scan()
+            details = {track["id"]: {"title": track["title"], "artist": track["artist"],
+                                     "album": None if album["loose"] else album["title"], "duration": track["duration"]}
+                       for album in payload["albums"] for track in album["tracks"]}
             with self.lock:
-                self.payload, self.paths, self.covers = payload, paths, covers
+                self.payload, self.paths, self.covers, self.details = payload, paths, covers, details
                 self.pictures.clear()
             if files != self.cache:
                 self.cache = files
@@ -196,7 +200,7 @@ class Library:
         for parts, audio, images, lrcs in folders:
             folder = "/".join(parts)
             album_id = ident("album", folder)
-            tracks, infos = [], []
+            tracks, infos, own = [], [], {}
             for name, info_stat in audio:
                 relative = f"{folder}/{name}" if folder else name
                 signature = [info_stat.st_size, info_stat.st_mtime_ns]
@@ -211,6 +215,8 @@ class Library:
                     number = int(match.group(1)) if match and int(match.group(1)) > 0 else None
                 track_id = ident("track", relative)
                 paths[track_id] = os.path.join(real, relative)
+                if info["picture"]:
+                    own[track_id] = f"{track_id}?v={info_stat.st_size}-{info_stat.st_mtime_ns}"
                 tracks.append({
                     "id": track_id, "album": album_id, "title": info["title"] or clean_title(stem),
                     "artist": info["artist"], "track": number, "disc": info["disc"], "duration": info["duration"],
@@ -243,10 +249,17 @@ class Library:
                     version = f"{info_stat.st_size}-{info_stat.st_mtime_ns}"
                 except OSError:
                     version = "0"
+            album_cover = f"{album_id}?v={version}" if cover else None
+            # Loose songs and mixes have a picture each: the song's own picture goes with it.
+            separate = not parts or (various and (cover is None or cover[0] == "tag"))
+            for track in tracks:
+                track["cover"] = own.get(track["id"]) if separate and track["id"] in own else album_cover
+                if track["cover"] != album_cover:
+                    covers[track["id"]] = ("tag", paths[track["id"]])
             albums.append({
                 "id": album_id, "title": title or (parts[-1] if parts else None), "artist": artist,
                 "various": various, "loose": not parts, "year": most_common(info["year"] for info in infos)[0],
-                "cover": f"{album_id}?v={version}" if cover else None, "folder": folder,
+                "cover": album_cover, "folder": folder,
                 "added": max(track["added"] for track in tracks),
                 "duration": round(sum(track["duration"] or 0 for track in tracks), 1), "tracks": tracks,
             })
@@ -269,6 +282,10 @@ class Library:
                 return "tag", os.path.join(real, folder, name)
         return None
 
+    def details_of(self, track_id):
+        with self.lock:
+            return self.details.get(track_id) if isinstance(track_id, str) else None
+
     def track_path(self, track_id):
         """Absolute path of a song in the last scan, only while nothing on the way became a link."""
         with self.lock:
@@ -278,7 +295,7 @@ class Library:
         return path
 
     def cover(self, album_id):
-        """(mime, bytes) of an album cover, or None."""
+        """(mime, bytes) of an album cover (or of a song with its own picture), or None."""
         with self.lock:
             source = self.covers.get(album_id) if isinstance(album_id, str) else None
             if album_id in self.pictures:
@@ -326,10 +343,11 @@ class Library:
             if len(data) <= MAX_LRC:
                 parsed = lyric_text.parse(lyric_text.decode(data))
                 if parsed["lines"]:
-                    return parsed
+                    return {**parsed, "source": "file"}
         try:
             with open_file(path) as file:
                 text = read_tags(path, file=file)["lyrics"]
         except OSError:
             text = None
-        return lyric_text.parse(text) if text else {"synced": False, "lines": []}
+        parsed = lyric_text.parse(text) if text else {"synced": False, "lines": []}
+        return {**parsed, "source": "tags" if parsed["lines"] else None}

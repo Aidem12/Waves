@@ -157,10 +157,11 @@ class LyricsTests(LibraryBase):
         self.put("Album/Other.mp3", song("Other", extra=[samples.uslt("Embedded words")]))
         self.put("Album/Plain.mp3", song("Plain"))
         tracks = {t["title"]: t for t in self.library.scan()["albums"][0]["tracks"]}
-        self.assertEqual(self.library.lyrics(tracks["Song"]["id"])["lines"], [{"time": 1.0, "text": "Desde el archivo"}])
+        self.assertEqual(self.library.lyrics(tracks["Song"]["id"]),
+                         {"synced": True, "lines": [{"time": 1.0, "text": "Desde el archivo"}], "source": "file"})
         self.assertEqual(self.library.lyrics(tracks["Other"]["id"]),
-                         {"synced": False, "lines": [{"time": None, "text": "Embedded words"}]})
-        self.assertEqual(self.library.lyrics(tracks["Plain"]["id"]), {"synced": False, "lines": []})
+                         {"synced": False, "lines": [{"time": None, "text": "Embedded words"}], "source": "tags"})
+        self.assertEqual(self.library.lyrics(tracks["Plain"]["id"]), {"synced": False, "lines": [], "source": None})
         self.assertTrue(tracks["Song"]["lyrics"] and tracks["Other"]["lyrics"])
         self.assertFalse(tracks["Plain"]["lyrics"])
         with self.assertRaises(LookupError):

@@ -1,5 +1,5 @@
 import { Focusable, GamepadEvent } from "@decky/ui";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { IoMusicalNotes } from "react-icons/io5";
 import { Album, Track } from "./api";
 import { strings } from "./i18n";
@@ -21,18 +21,88 @@ export function trackArtist(track: Track | null | undefined): string {
   return track?.artist || albumArtist(player.album(track?.album));
 }
 
-/** An album cover, or a note on a gradient without one (or while it cannot load). */
-export function Art({ album, size, radius = 10, className = "" }: {
-  album: Album | null | undefined; size: number; radius?: number; className?: string;
+type Layer = { key: number; url: string | null; shown: boolean };
+let nextLayer = 0;
+const FADE_MS = 700;
+
+/**
+ * Pictures that change with a cross-fade: the new one is loaded first, then fades in over the old one,
+ * which is removed afterwards. A picture already in the browser cache shows at once on first render.
+ */
+export function useCrossfade(url: string | null): Layer[] {
+  const [layers, setLayers] = useState<Layer[]>(() => [{ key: ++nextLayer, url: null, shown: true }]);
+  const first = useRef(true);
+  useEffect(() => {
+    let alive = true;
+    const key = ++nextLayer;
+    const instant = first.current;
+    first.current = false;
+    const show = (shown: string | null, now: boolean) => {
+      if (!alive) return;
+      setLayers(current => {
+        const top = current[current.length - 1];
+        if (top.url === shown) return current;
+        if (now) return [{ key, url: shown, shown: true }];
+        return [...current.filter(layer => layer.shown).slice(-1), { key, url: shown, shown: false }];
+      });
+      if (!now) {
+        // Two frames: the new layer is drawn transparent first, so the opacity change is animated.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (alive) setLayers(current => current.map(layer => layer.key === key ? { ...layer, shown: true } : layer));
+        }));
+      }
+    };
+    if (!url) { show(null, instant); return () => { alive = false; }; }
+    const image = new Image();
+    image.src = url;
+    if (image.complete && image.naturalWidth) show(url, instant);
+    else {
+      image.onload = () => show(url, false);
+      image.onerror = () => show(null, false);
+    }
+    return () => { alive = false; image.onload = null; image.onerror = null; };
+  }, [url]);
+  useEffect(() => {
+    if (layers.length < 2 || !layers[layers.length - 1].shown) return;
+    const timer = setTimeout(() => setLayers(current => current.slice(-1)), FADE_MS + 100);
+    return () => clearTimeout(timer);
+  }, [layers]);
+  return layers;
+}
+
+/** A cover (or a note on a gradient without one). Lazy covers load when they come near the screen. */
+export function Art({ cover, size, radius = 10, className = "", eager = false }: {
+  cover: string | null | undefined; size: number; radius?: number; className?: string; eager?: boolean;
 }) {
-  const url = player.coverUrl(album);
-  const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [url]);
-  return <div className={`wv-art ${className}`} style={{ width: size, height: size, borderRadius: radius }}>
-    {url && !broken
-      ? <img src={url} alt="" draggable={false} loading="lazy" onError={() => setBroken(true)} />
-      : <IoMusicalNotes size={Math.round(size * .42)} />}
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(eager);
+  useEffect(() => {
+    if (near) return;
+    const node = box.current;
+    if (!node || typeof IntersectionObserver === "undefined") { setNear(true); return; }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setNear(true); observer.disconnect(); }
+    }, { rootMargin: "400px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [near]);
+  const layers = useCrossfade(near ? player.coverUrl(cover) : null);
+  return <div ref={box} className={`wv-art ${className}`} style={{ width: size, height: size, borderRadius: radius }}>
+    {layers.map(layer => <div key={layer.key} className={`wv-layer ${layer.shown ? "wv-in" : ""}`}>
+      {layer.url ? <img src={layer.url} alt="" draggable={false} /> : <IoMusicalNotes size={Math.round(size * .42)} />}
+    </div>)}
   </div>;
+}
+
+/** The blurred cover behind Now Playing, cross-fading when the song changes. */
+export function Backdrop({ cover }: { cover: string | null | undefined }) {
+  const layers = useCrossfade(player.coverUrl(cover));
+  return <>
+    {layers.map(layer => <div key={layer.key}
+      className={`wv-bg ${layer.url ? "" : "wv-empty"} ${layer.shown ? "wv-in" : ""}`}
+      style={layer.url ? { backgroundImage: `url("${layer.url}")` } : undefined} />)}
+    <div className="wv-shade" />
+  </>;
 }
 
 export function Equalizer({ playing }: { playing: boolean }) {

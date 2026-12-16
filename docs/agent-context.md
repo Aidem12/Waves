@@ -24,3 +24,8 @@
 - 0.1.0: primera versión. Biblioteca por álbumes y canciones, página de álbum, Reproduciendo con letra
   sincronizada (.lrc o etiquetas) y cola (aleatorio, repetir), volumen, panel de acceso rápido,
   y continuar donde se quedó. Probado en WSL (pruebas y compilación); falta probarlo en la Steam Deck.
+- 0.2.0: el dueño pidió letras de internet sincronizadas: LRCLIB (gratis, sin cuenta) con caché y un ajuste
+  de sincronía por canción (Adelantar / Retrasar, 0,5 s). Arreglos: las canciones sueltas usaban la misma
+  portada y fondo para todas (ahora cada canción lleva su imagen); al volver hacia arriba la página no
+  llegaba al título (Steam solo desplaza hasta el botón enfocado). Transiciones suaves: fundido de portadas
+  y fondo, entrada de títulos, paneles y páginas, y líneas de letra que se aclaran y desenfocan.

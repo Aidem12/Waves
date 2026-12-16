@@ -34,12 +34,17 @@ Guide for agents (Claude, Codex, Copilot) working in this repository.
   `<song>.lrc` (any case) first, then the tags.
 - `backend/tags.py`: standard-library tag and length reader for ID3v2.2–2.4 / ID3v1 (MP3, AAC, WAV chunk),
   FLAC, Ogg Vorbis/Opus, MP4/M4A and WAV. Never raises on damaged files; pictures only if the bytes are an image.
+- `backend/online.py`: LRCLIB lyrics (`/api/get` with title, artist, album and length when all are known,
+  else `/api/search` with ±3 s on the length, synced first). Answers are cached per track id in
+  `DECKY_PLUGIN_RUNTIME_DIR/lyrics/`, misses retried after 3 days, network errors not cached. TLS uses the
+  system CA file (`/etc/ssl/certs/ca-certificates.crt`) because Decky's Python may not find it.
 - `backend/lyrics.py`: LRC parser (several stamps per line, `[offset:]`, word times removed) and plain text.
 - `backend/server.py`: `ThreadingHTTPServer` on `127.0.0.1`, random port and `secrets` token.
   Only `/<token>/track/<id>` (single byte ranges, `206`/`416`) and `/<token>/cover/<album id>`.
   Files are opened with `O_NOFOLLOW` and only while `realpath` still equals the scanned path.
 - `backend/state.py`: queue, position, shuffle, repeat and volume in `DECKY_PLUGIN_SETTINGS_DIR/state.json`
-  (validated: ids are 16 hex digits, ≤ 5000).
+  (validated: ids are 16 hex digits, ≤ 5000), and `options.json`: online lyrics on/off and the lyrics
+  offset per track (±30 s, + = later).
 - `src/player.ts`: the single player (an `HTMLAudioElement` created on first play, outside React so music
   continues with the page and panel closed). Queue and original order for shuffle, repeat off/all/one,
   previous restarts after 3 s, unplayable songs are skipped (at most 3 toasts in a row), state saved
@@ -48,7 +53,11 @@ Guide for agents (Claude, Codex, Copilot) working in this repository.
   B goes back). X play/pause, L1/R1 previous/next, L2/R2 ∓10 s.
 - `src/library.tsx`: library (albums grid in rows like FileTree, songs list in pages of 200), album page,
   mini player, Y menus. `src/nowplaying.tsx`: Now Playing with lyrics and queue panels.
-- `src/ui.tsx`: cover, equalizer and the Apple-style focusable button. `src/styles.ts`: all CSS (`wv-` classes).
+- `src/ui.tsx`: covers and the Now Playing backdrop cross-fade (`useCrossfade`: load the new picture,
+  fade it in over the old one; lazy covers start near the screen), equalizer and the Apple-style button.
+- Tracks have their own `cover`: the song's picture for loose songs and mixes, else the album cover.
+- Scrolling: Steam only scrolls until the focused item is visible, so focusing a `.wv-top` row (page
+  headers) scrolls the page to the very top. `src/styles.ts`: all CSS (`wv-` classes).
 - `src/i18n.ts`: texts and language detection (same as FileTree).
 - `tools/package.py`: installable ZIP in `out/` (needs `dist/index.js`).
 - `tests/`: Python tests with tiny audio files built in `tests/samples.py`, and `tests/frontend.test.mjs`.
@@ -57,7 +66,9 @@ Guide for agents (Claude, Codex, Copilot) working in this repository.
 
 - `get_library(refresh)` → `{base, root, missing, truncated, albums: [{id, title, artist, various, loose, year,
   cover, folder, added, duration, tracks: [{id, album, title, artist, track, disc, duration, lyrics, file, added}]}]}`.
-- `get_lyrics(track_id)` → `{synced, lines: [{time, text}]}` (`missing: true` for an unknown id).
+- `get_lyrics(track_id)` → `{synced, lines: [{time, text}], source: file|tags|lrclib|null, offset}`
+  (`missing: true` for an unknown id, `error: "offline"`, `instrumental: true`).
+- `get_options()`, `set_online_lyrics(enabled)`, `set_lyrics_offset(track_id, seconds)`.
 - `get_state()`, `save_state(state)`.
 
 ## Safety rules (do not weaken)
@@ -66,7 +77,8 @@ Guide for agents (Claude, Codex, Copilot) working in this repository.
 - No `root` flag. Never follow links; the frontend only sends ids, never paths.
 - The media server listens on `127.0.0.1` only, needs the random token, and serves only scanned songs and
   covers (pictures only when the bytes are an image, with `nosniff`).
-- No external services, telemetry or credentials.
+- No external services, telemetry or credentials, except LRCLIB lyrics, which the owner asked for: only
+  title, artist, album and length are sent, and the panel can turn it off.
 
 ## Validation
 

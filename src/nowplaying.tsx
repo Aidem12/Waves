@@ -1,12 +1,12 @@
 import { Focusable, GamepadEvent, Menu, MenuItem, showContextMenu } from "@decky/ui";
 import { MouseEvent, useEffect, useRef, useState } from "react";
-import { IoDiscOutline, IoList, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoShuffle, IoVolumeHigh, IoVolumeLow } from "react-icons/io5";
+import { IoChevronBack, IoChevronForward, IoDiscOutline, IoList, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoShuffle, IoVolumeHigh, IoVolumeLow } from "react-icons/io5";
 import { MdLyrics, MdRepeat, MdRepeatOne } from "react-icons/md";
-import { Lyrics, Track, getLyrics } from "./api";
+import { Lyrics, Track, getLyrics, setLyricsOffset } from "./api";
 import { formatTime, strings } from "./i18n";
 import { SongRow } from "./library";
 import { usePlayer } from "./player";
-import { Art, Button, albumTitle, trackArtist } from "./ui";
+import { Art, Backdrop, Button, albumTitle, trackArtist } from "./ui";
 
 type Panel = "lyrics" | "queue" | null;
 const DIR_LEFT = 11;
@@ -40,15 +40,20 @@ function LyricsPanel({ track }: { track: Track | null }) {
   const t = strings();
   const state = usePlayer(true);
   const [lyrics, setLyrics] = useState<Lyrics | null>(null);
+  const [offset, setOffset] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const browsing = useRef(false);
   const id = track?.id;
   useEffect(() => {
     let alive = true;
     setLyrics(null);
+    setOffset(0);
     if (id) {
-      getLyrics(id).then(value => { if (alive) setLyrics(value ?? { synced: false, lines: [] }); })
-        .catch(() => { if (alive) setLyrics({ synced: false, lines: [] }); });
+      getLyrics(id).then(value => {
+        if (!alive) return;
+        setLyrics(value ?? { synced: false, lines: [] });
+        setOffset(value?.offset ?? 0);
+      }).catch(() => { if (alive) setLyrics({ synced: false, lines: [] }); });
     }
     return () => { alive = false; };
   }, [id]);
@@ -56,7 +61,7 @@ function LyricsPanel({ track }: { track: Track | null }) {
   let active = -1;
   if (lyrics?.synced) {
     for (let index = 0; index < lines.length; index++) {
-      if ((lines[index].time ?? 0) <= state.position + .3) active = index; else break;
+      if ((lines[index].time ?? 0) + offset <= state.position + .3) active = index; else break;
     }
   }
   useEffect(() => {
@@ -64,27 +69,51 @@ function LyricsPanel({ track }: { track: Track | null }) {
     const node = box.current?.querySelector(`[data-line="${active}"]`) as HTMLElement | null;
     node?.scrollIntoView?.({ block: "center", behavior: "smooth" });
   }, [active]);
-  useEffect(() => { box.current?.scrollTo?.({ top: 0 }); }, [id]);
+  useEffect(() => { box.current?.scrollTo?.({ top: 0 }); }, [id, lyrics]);
+  const move = (step: number) => {
+    if (!id) return;
+    const next = Math.round((offset + step) * 10) / 10;
+    setOffset(next);
+    void setLyricsOffset(id, next).catch(() => undefined);
+  };
 
-  if (!lyrics) return <div className="wv-lyrics" />;
-  if (!lines.length) {
-    return <div className="wv-lyrics-empty">
-      <MdLyrics size={44} style={{ opacity: .5 }} />
-      <div style={{ fontSize: 24, fontWeight: 800, margin: "10px 0 8px" }}>{t.noLyrics}</div>
-      <div className="wv-sub" style={{ fontSize: 15, lineHeight: 1.4 }}>{t.lyricsHint}</div>
+  if (!lyrics) {
+    return <div className="wv-lyrics-empty wv-fade">
+      <div className="wv-sub" style={{ fontSize: 18 }}>{t.findingLyrics}</div>
     </div>;
   }
-  return <div ref={box} className={`wv-lyrics ${lyrics.synced ? "" : "wv-plain"}`}
-    onFocus={() => { browsing.current = true; }} onBlur={() => { browsing.current = false; }}>
-    <Focusable flow-children="column">
-      {lines.map((line, index) => {
-        if (!lyrics.synced && !line.text) return <div key={index} style={{ height: 22 }} />;
-        return <Focusable key={index} data-line={index} noFocusRing focusClassName="wv-focused"
-          className={`wv-lyric ${index === active ? "wv-active" : ""}`}
-          onActivate={() => { if (line.time != null) state.seek(line.time); }}>
-          {line.text || "• • •"}
-        </Focusable>;
-      })}
+  if (!lines.length) {
+    const title = lyrics.instrumental ? t.instrumental : t.noLyrics;
+    const hint = lyrics.error === "offline" ? t.lyricsOffline : lyrics.instrumental ? "" : t.lyricsHint;
+    return <div className="wv-lyrics-empty wv-fade" key={id}>
+      <MdLyrics size={44} style={{ opacity: .5 }} />
+      <div style={{ fontSize: 24, fontWeight: 800, margin: "10px 0 8px" }}>{title}</div>
+      <div className="wv-sub" style={{ fontSize: 15, lineHeight: 1.4 }}>{hint}</div>
+    </div>;
+  }
+  return <div className="wv-lyrics-box wv-fade" key={id}>
+    <div ref={box} className={`wv-lyrics ${lyrics.synced ? "wv-synced" : "wv-plain"}`}
+      onFocus={() => { browsing.current = true; }} onBlur={() => { browsing.current = false; }}>
+      <Focusable flow-children="column">
+        {lines.map((line, index) => {
+          if (!lyrics.synced && !line.text) return <div key={index} style={{ height: 22 }} />;
+          return <Focusable key={index} data-line={index} noFocusRing focusClassName="wv-focused"
+            className={`wv-lyric ${index === active ? "wv-active" : ""} ${index < active ? "wv-past" : ""}`}
+            onActivate={() => { if (line.time != null) state.seek(line.time + offset); }}>
+            {line.text || "• • •"}
+          </Focusable>;
+        })}
+      </Focusable>
+    </div>
+    <Focusable className="wv-lyrics-bar" flow-children="row">
+      {lyrics.synced && <>
+        <Button className="wv-pill wv-small" onActivate={() => move(-.5)} label={t.lyricsEarlier}>
+          <IoChevronBack /> {t.lyricsEarlier}</Button>
+        <span className="wv-sub wv-offset">{t.lyricsOffset(offset)}</span>
+        <Button className="wv-pill wv-small" onActivate={() => move(.5)} label={t.lyricsLater}>
+          {t.lyricsLater} <IoChevronForward /></Button>
+      </>}
+      {lyrics.source === "lrclib" && <span className="wv-dim wv-source">{t.lyricsFrom}</span>}
     </Focusable>
   </div>;
 }
@@ -125,19 +154,18 @@ export function NowPlaying({ openAlbum }: { openAlbum: (id: string) => void }) {
   const album = state.album(track?.album);
   const [panel, setPanelState] = useState<Panel>(savedPanel !== undefined ? savedPanel : track?.lyrics ? "lyrics" : "queue");
   const setPanel = (value: Panel) => { const next = panel === value ? null : value; savedPanel = next; setPanelState(next); };
-  const cover = state.coverUrl(album);
   const height = typeof window !== "undefined" && window.innerHeight ? window.innerHeight : 800;
   const coverSize = Math.max(200, Math.min(360, height - 440));
   const length = state.duration || track?.duration || 0;
   const progress = length ? Math.min(100, state.position * 100 / length) : 0;
   return <>
-    <div className={`wv-bg ${cover ? "" : "wv-empty"}`} style={cover ? { backgroundImage: `url("${cover}")` } : undefined} />
-    <div className="wv-shade" />
+    <Backdrop cover={track?.cover ?? album?.cover} />
     <div className="wv-np">
       <Focusable className="wv-np-left" flow-children="column">
-        <Art album={album} size={coverSize} radius={12} className={`wv-np-cover ${state.playing ? "" : "wv-paused"}`} />
+        <Art cover={track?.cover ?? album?.cover} size={coverSize} radius={12} eager
+          className={`wv-np-cover ${state.playing ? "" : "wv-paused"}`} />
         <Button className="wv-row" onActivate={() => { if (album) openAlbum(album.id); }} label={t.goToAlbum}>
-          <div style={{ minWidth: 0, flex: 1, marginTop: -14 }}>
+          <div key={track?.id ?? "none"} className="wv-fade" style={{ minWidth: 0, flex: 1, marginTop: -14 }}>
             <div className="wv-np-title wv-ellipsis">{track?.title ?? t.notPlaying}</div>
             <div className="wv-np-artist wv-ellipsis">{track ? `${trackArtist(track)} — ${albumTitle(album)}` : ""}</div>
           </div>
@@ -174,7 +202,7 @@ export function NowPlaying({ openAlbum }: { openAlbum: (id: string) => void }) {
             label={t.queue}><IoList size={22} /></Button>
         </Focusable>
       </Focusable>
-      {panel && <div className="wv-np-right">
+      {panel && <div key={panel} className="wv-np-right wv-fade">
         {panel === "lyrics" ? <LyricsPanel track={track} /> : <QueuePanel openAlbum={openAlbum} />}
       </div>}
     </div>

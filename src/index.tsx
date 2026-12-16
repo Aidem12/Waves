@@ -1,10 +1,11 @@
 import { definePlugin, routerHook } from "@decky/api";
 import {
   ButtonItem, DialogButton, Focusable, GamepadEvent, Navigation, PanelSection, PanelSectionRow, SliderField,
-  staticClasses,
+  ToggleField, staticClasses,
 } from "@decky/ui";
-import { useEffect, useRef, useState } from "react";
+import { FocusEvent, useEffect, useRef, useState } from "react";
 import { IoAlbums, IoMusicalNotes, IoPause, IoPlay, IoPlayBack, IoPlayForward } from "react-icons/io5";
+import { Options, getOptions, setOnlineLyrics } from "./api";
 import { formatTime, loadSteamLanguage, strings } from "./i18n";
 import { AlbumView, LibraryView, Tab } from "./library";
 import { NowPlaying } from "./nowplaying";
@@ -64,10 +65,17 @@ function WavesPage() {
   if (view.kind === "now") {
     body = <NowPlaying openAlbum={openAlbum} />;
   } else {
-    body = <div ref={scroller} className="wv-scroll">
-      {view.kind === "album"
-        ? <AlbumView key={view.id} id={view.id} openNow={openNow} />
-        : <LibraryView tab={tab} onTab={setTab} openAlbum={openAlbum} openNow={openNow} />}
+    // Steam only scrolls until the focused button is visible, so the title above the first row stayed
+    // hidden when going back up: the first rows (.wv-top) scroll the page to the very top.
+    const toTop = (event: FocusEvent<HTMLDivElement>) => {
+      if ((event.target as HTMLElement | null)?.closest?.(".wv-top")) scroller.current?.scrollTo?.({ top: 0, behavior: "smooth" });
+    };
+    body = <div ref={scroller} className="wv-scroll" onFocus={toTop}>
+      <div key={view.kind === "album" ? view.id : "library"} className="wv-fade">
+        {view.kind === "album"
+          ? <AlbumView id={view.id} openNow={openNow} />
+          : <LibraryView tab={tab} onTab={setTab} openAlbum={openAlbum} openNow={openNow} />}
+      </div>
     </div>;
   }
   return <div className="wv-root">
@@ -86,7 +94,11 @@ const iconButton = { minWidth: 0, width: "auto", flex: 1, height: 40, padding: 0
 function Panel() {
   const t = strings();
   const state = usePlayer(true);
-  useEffect(() => { if (!state.library && !state.loading) void state.refresh(false); }, []);
+  const [options, setOptions] = useState<Options | null>(null);
+  useEffect(() => {
+    if (!state.library && !state.loading) void state.refresh(false);
+    getOptions().then(value => { if (value) setOptions(value); }).catch(() => undefined);
+  }, []);
   const track = state.current;
   const album = state.album(track?.album);
   const length = state.duration || track?.duration || 0;
@@ -100,7 +112,7 @@ function Panel() {
     <style>{CSS}</style>
     <PanelSectionRow>
       <div className="wv-panel-card">
-        <Art album={album} size={64} radius={8} />
+        <Art cover={track?.cover ?? album?.cover} size={64} radius={8} eager />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="wv-panel-title wv-ellipsis">{track?.title ?? t.notPlaying}</div>
           <div className="wv-panel-sub wv-ellipsis">{track ? trackArtist(track) : ""}</div>
@@ -140,6 +152,13 @@ function Panel() {
         <span style={{ display: "flex", alignItems: "center", gap: 10 }}><IoAlbums /> {t.library}</span>
       </ButtonItem>
     </PanelSectionRow>
+    {options && <PanelSectionRow>
+      <ToggleField label={t.onlineLyrics} description={t.onlineLyricsHint} checked={options.online_lyrics}
+        onChange={value => {
+          setOptions({ ...options, online_lyrics: value });
+          setOnlineLyrics(value).then(saved => { if (saved) setOptions(saved); }).catch(() => undefined);
+        }} />
+    </PanelSectionRow>}
     {notice && <PanelSectionRow><div style={{ fontSize: 12, opacity: .85 }}>{notice}</div></PanelSectionRow>}
     <PanelSectionRow><div style={{ fontSize: 12, opacity: .7 }}>{t.controlsHelp}</div></PanelSectionRow>
   </PanelSection>;
