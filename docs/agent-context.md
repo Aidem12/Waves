@@ -63,3 +63,8 @@
 - Después: el botón "‹ Biblioteca" entra deslizándose tras la página y su flecha se inclina al enfocarlo.
   En álbumes y playlists, al bajar, la portada grande se encoge, baja un poco y se desvanece, y aparece arriba
   una barra difuminada con la portada pequeña y el título (useCollapse: variables CSS por cuadro, sin re-render).
+- 0.3.1 (pedido del dueño): Reproduciendo es monocromo como en Apple Music: el ecualizador de la cola y el
+  corazón de favorito son blancos (contorno si no es favorita, relleno si lo es). El rojo queda en las listas.
+- 0.3.1: al abrir la letra (desde la cola u otra página) se coloca al instante en la línea que suena y el
+  foco entra por esa línea; antes empezaba arriba y esperaba a la siguiente línea. Las letras vistas en la
+  sesión se guardan en memoria (40) para mostrarse sin "Buscando la letra…".

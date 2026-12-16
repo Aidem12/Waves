@@ -157,7 +157,10 @@ export const CSS = `
 .wv-np-bottom { display: flex; justify-content: center; gap: 44px; margin-top: 12px; }
 .wv-round { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   color: rgba(255, 255, 255, .72); transition: background .15s; }
-.wv-round.wv-heart { color: ${ACCENT}; }
+/* Now Playing is monochrome, as in Apple Music: white over the blurred cover. The red accent stays in the
+   library lists. */
+.wv-round.wv-heart { color: #fff; }
+.wv-np .wv-eq i { background: #fff; }
 .wv-round.wv-on { background: rgba(255, 255, 255, .82); color: #1c1c1e; }
 .wv-round.wv-focused { box-shadow: 0 0 0 2px #fff; }
 .wv-np-right { flex: 1; max-width: 620px; min-width: 0; display: flex; flex-direction: column; }
