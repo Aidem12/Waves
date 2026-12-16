@@ -298,7 +298,7 @@ function watchWake(): () => void {
   };
 }
 
-/** What is playing, for other plugins in the same Steam window (Glass shows it in the top bar). Read only,
+/** What is playing, for other plugins in the same Steam window (AMV shows it in the top bar). Read only,
  * plus play/pause: no ids, paths or the library leave Waves. */
 function shareNowPlaying(): () => void {
   const target = globalThis as unknown as { WavesNowPlaying?: unknown };
