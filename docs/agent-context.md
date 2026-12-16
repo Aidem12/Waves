@@ -33,4 +33,6 @@
   línea en curso aunque se haya movido por ella; el crédito de LRCLIB va al final de la letra, no a la vista.
 - Después: la letra de LRCLIB va antes que la de las etiquetas (el dueño la prefiere); el `.lrc` sigue
   primero. El panel de acceso rápido tiene el aspecto de Reproduciendo: portada difuminada de fondo,
-  portada grande, controles redondos y barras propias de progreso y volumen.
+  portada grande, controles redondos y barras propias de progreso y volumen. Los interruptores van plegados
+  en "Ajustes" (el dueño quiere el panel limpio). La portada de Reproduciendo se ajusta al alto libre de la
+  columna para que nada se corte arriba ni abajo.

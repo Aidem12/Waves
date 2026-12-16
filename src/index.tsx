@@ -4,7 +4,7 @@ import {
 } from "@decky/ui";
 import { FocusEvent, useEffect, useRef, useState } from "react";
 import {
-  IoAlbums, IoMusicalNotes, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoVolumeHigh, IoVolumeLow,
+  IoAlbums, IoChevronDown, IoMusicalNotes, IoSettingsOutline, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoVolumeHigh, IoVolumeLow,
 } from "react-icons/io5";
 import { Options, getOptions, setOnlineLyrics, setVolumeToast } from "./api";
 import { formatTime, loadSteamLanguage, strings } from "./i18n";
@@ -95,6 +95,8 @@ function Panel() {
   const t = strings();
   const state = usePlayer(true);
   const [options, setOptions] = useState<Options | null>(null);
+  const [open, setOpenState] = useState(settingsOpen);
+  const setOpen = (value: boolean) => { settingsOpen = value; setOpenState(value); };
   useEffect(() => {
     if (!state.library && !state.loading) void state.refresh(false);
     getOptions().then(value => { if (value) setOptions(value); }).catch(() => undefined);
@@ -155,14 +157,19 @@ function Panel() {
         </Focusable>
       </div>
     </PanelSectionRow>
-    {options && <PanelSectionRow>
+    <PanelSectionRow>
+      <Button className={`wv-qam-more ${open ? "wv-on" : ""}`} label={t.settings} onActivate={() => setOpen(!open)}>
+        <IoSettingsOutline size={15} /><span>{t.settings}</span><IoChevronDown size={14} className="wv-chevron" />
+      </Button>
+    </PanelSectionRow>
+    {open && options && <PanelSectionRow>
       <ToggleField label={t.onlineLyrics} description={t.onlineLyricsHint} checked={options.online_lyrics}
         onChange={value => {
           setOptions({ ...options, online_lyrics: value });
           setOnlineLyrics(value).then(saved => { if (saved) setOptions(saved); }).catch(() => undefined);
         }} />
     </PanelSectionRow>}
-    {options && <PanelSectionRow>
+    {open && options && <PanelSectionRow>
       <ToggleField label={t.volumeToast} description={t.volumeToastHint} checked={options.volume_toast}
         onChange={value => {
           volumeToast = value;
@@ -172,9 +179,12 @@ function Panel() {
         }} />
     </PanelSectionRow>}
     {notice && <PanelSectionRow><div style={{ fontSize: 12, opacity: .85 }}>{notice}</div></PanelSectionRow>}
-    <PanelSectionRow><div style={{ fontSize: 12, opacity: .7 }}>{t.controlsHelp}</div></PanelSectionRow>
+    {open && <PanelSectionRow><div style={{ fontSize: 12, opacity: .7 }}>{t.controlsHelp}</div></PanelSectionRow>}
   </PanelSection>;
 }
+
+// The settings under the card stay folded (or open) while Steam runs.
+let settingsOpen = false;
 
 // The song shows in a notice when the console volume changes (once every few seconds, while playing).
 const TOAST_GAP_MS = 4000;

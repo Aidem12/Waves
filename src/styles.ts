@@ -85,9 +85,10 @@ export const CSS = `
 .wv-bg.wv-in { opacity: 1; }
 .wv-bg.wv-empty { background: radial-gradient(circle at 30% 30%, #5b2a3a, #1c1c1e 70%); filter: none; transform: none; }
 .wv-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .1), rgba(0, 0, 0, .45)); }
-.wv-np { position: absolute; inset: 40px 0 0 0; display: flex; justify-content: center; gap: 56px;
+.wv-np { position: absolute; inset: 44px 0 0 0; display: flex; justify-content: center; gap: 56px;
   padding: 18px 48px 16px; box-sizing: border-box; }
-.wv-np-left { width: 380px; flex: none; display: flex; flex-direction: column; justify-content: center; }
+.wv-np-left { width: 380px; flex: none; display: flex; flex-direction: column; justify-content: center;
+  min-height: 0; padding: 6px 0; box-sizing: border-box; }
 .wv-np-cover { align-self: center; border-radius: 12px; box-shadow: 0 22px 50px rgba(0, 0, 0, .55);
   transition: transform .45s cubic-bezier(.2, .9, .3, 1.2); }
 .wv-np-cover.wv-paused { transform: scale(.86); }
@@ -168,4 +169,11 @@ export const CSS = `
 .wv-qam-link span { max-width: 100%; }
 .wv-qam-link.wv-focused { background: rgba(255, 255, 255, .26); box-shadow: 0 0 0 2px #fff; }
 .wv-qam-link.wv-off { opacity: .45; }
+.wv-qam-more { display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 10px; border-radius: 10px;
+  box-sizing: border-box; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .55);
+  transition: background .15s, color .15s; }
+.wv-qam-more span { flex: 1; }
+.wv-qam-more.wv-focused { background: rgba(255, 255, 255, .1); color: #fff; }
+.wv-qam-more .wv-chevron { transition: transform .25s ease; }
+.wv-qam-more.wv-on .wv-chevron { transform: rotate(180deg); }
 `;

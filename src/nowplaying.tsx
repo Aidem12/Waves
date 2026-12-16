@@ -1,5 +1,5 @@
 import { Focusable, Menu, MenuItem, showContextMenu } from "@decky/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IoDiscOutline, IoList, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoShuffle, IoVolumeHigh, IoVolumeLow } from "react-icons/io5";
 import { MdLyrics, MdRepeat, MdRepeatOne } from "react-icons/md";
 import { Lyrics, Track, getLyrics } from "./api";
@@ -107,6 +107,40 @@ function QueuePanel({ openAlbum }: { openAlbum: (id: string) => void }) {
   </Focusable>;
 }
 
+const COVER_MIN = 140;
+const COVER_MAX = 360;
+
+/**
+ * The cover takes the height left by the rest of the column, so the column never overflows the page:
+ * when it did, it was cut at the top (under Steam's bar) and at the bottom.
+ */
+function useCoverFit(page: { current: HTMLDivElement | null }): number {
+  const [size, setSize] = useState(300);
+  useLayoutEffect(() => {
+    const root = page.current;
+    const column = root?.querySelector(".wv-np-left") as HTMLElement | null;
+    if (!column) return;
+    const fit = () => {
+      const cover = column.querySelector(".wv-np-cover");
+      const style = getComputedStyle(column);
+      let room = column.clientHeight - parseFloat(style.paddingTop || "0") - parseFloat(style.paddingBottom || "0");
+      for (const child of Array.from(column.children)) {
+        if (child === cover) continue;
+        const own = getComputedStyle(child);
+        room -= (child as HTMLElement).offsetHeight + parseFloat(own.marginTop || "0") + parseFloat(own.marginBottom || "0");
+      }
+      const next = Math.floor(Math.max(COVER_MIN, Math.min(COVER_MAX, room - 6)));
+      setSize(current => Math.abs(current - next) > 2 ? next : current);
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(column);
+    return () => observer.disconnect();
+  }, []);
+  return size;
+}
+
 export function NowPlaying({ openAlbum }: { openAlbum: (id: string) => void }) {
   const t = strings();
   const state = usePlayer(true);
@@ -114,13 +148,13 @@ export function NowPlaying({ openAlbum }: { openAlbum: (id: string) => void }) {
   const album = state.album(track?.album);
   const [panel, setPanelState] = useState<Panel>(savedPanel !== undefined ? savedPanel : track?.lyrics ? "lyrics" : "queue");
   const setPanel = (value: Panel) => { const next = panel === value ? null : value; savedPanel = next; setPanelState(next); };
-  const height = typeof window !== "undefined" && window.innerHeight ? window.innerHeight : 800;
-  const coverSize = Math.max(200, Math.min(360, height - 440));
+  const page = useRef<HTMLDivElement>(null);
+  const coverSize = useCoverFit(page);
   const length = state.duration || track?.duration || 0;
   const progress = length ? Math.min(100, state.position * 100 / length) : 0;
   return <>
     <Backdrop cover={track?.cover ?? album?.cover} />
-    <div className="wv-np">
+    <div ref={page} className="wv-np">
       <Focusable className="wv-np-left" flow-children="column">
         <Art cover={track?.cover ?? album?.cover} size={coverSize} radius={12} eager
           className={`wv-np-cover ${state.playing ? "" : "wv-paused"}`} />

@@ -5,6 +5,7 @@ export type SortKey = "recent" | "title" | "artist";
 
 const en = {
   library: "Library",
+  settings: "Settings",
   nowPlaying: "Now Playing",
   notPlaying: "Not Playing",
   refresh: "Refresh",
@@ -57,6 +58,7 @@ export type Strings = typeof en;
 
 const es: Strings = {
   library: "Biblioteca",
+  settings: "Ajustes",
   nowPlaying: "Reproduciendo",
   notPlaying: "Nada sonando",
   refresh: "Actualizar",

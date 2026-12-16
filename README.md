@@ -37,7 +37,7 @@ Open the Library (or choose Refresh) to see new albums: only new or changed file
 ## Using it
 
 - **Quick Access panel:** a small Now Playing with the same look (blurred cover, controls, progress and
-  volume), and the Library and Now Playing pages.
+  volume), and the Library and Now Playing pages. The switches below it are folded under **Settings**.
 - **Volume notice:** pressing the volume buttons while music plays shows the song in a Steam notice
   (turn it off with **Show the song when changing the volume**).
 - **Library:** albums (by recently added, title or artist) or all songs. **Y** opens Play Next / Add to Queue.
