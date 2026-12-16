@@ -55,7 +55,7 @@ Guide for agents (Claude, Codex, Copilot) working in this repository.
 - `src/library.tsx`: library (albums grid in rows like FileTree, songs list in pages of 200), album page,
   mini player, playlists tab and playlist page. `src/menus.tsx`: Y menus and the name / delete dialogs.
   `src/nowplaying.tsx`: Now Playing with lyrics and queue panels (the queue shows the played songs too).
-- `src/ui.tsx`: covers and the Now Playing backdrop cross-fade (`useCrossfade`: load the new picture,
+- `src/ui.tsx`: press feedback on every `Button`, `PlayIcon`, `enterDelay` (staggered entrances), covers and the Now Playing backdrop cross-fade (`useCrossfade`: load the new picture,
   fade it in over the old one; lazy covers start near the screen), equalizer and the Apple-style button.
 - Tracks have their own `cover`: the song's picture for loose songs and mixes, else the album cover.
 - Scrolling: Steam only scrolls until the focused item is visible, so focusing a `.wv-top` row (page

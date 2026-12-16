@@ -26,10 +26,14 @@ export const CSS = `
 .wv-pill.wv-on { background: #fff; color: #000; }
 .wv-pill.wv-focused { box-shadow: 0 0 0 3px #fff; transform: scale(1.04); }
 .wv-pill.wv-red { color: ${ACCENT}; height: 44px; border-radius: 12px; min-width: 150px; font-size: 16px; }
-.wv-segments { display: inline-flex; padding: 2px; border-radius: 10px; background: rgba(118, 118, 128, .24); gap: 2px; }
-.wv-segment { height: 32px; padding: 0 18px; border-radius: 8px; display: flex; align-items: center;
-  font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .8); }
-.wv-segment.wv-on { background: rgba(255, 255, 255, .28); color: #fff; }
+.wv-segments { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px;
+  border-radius: 10px; background: rgba(118, 118, 128, .24); }
+.wv-seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 3); border-radius: 8px;
+  background: rgba(255, 255, 255, .28); box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+  transition: transform .42s cubic-bezier(.3, 1.3, .45, 1); }
+.wv-segment { position: relative; height: 32px; padding: 0 18px; border-radius: 8px; display: flex; align-items: center;
+  justify-content: center; font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .7); transition: color .25s; }
+.wv-segment.wv-on { color: #fff; }
 .wv-segment.wv-focused { box-shadow: 0 0 0 2px #fff; }
 .wv-note { padding: 14px 16px; border-radius: 12px; background: rgba(255, 255, 255, .07); margin: 8px 0 16px;
   font-size: 15px; line-height: 1.4; }
@@ -63,11 +67,11 @@ export const CSS = `
 .wv-row.wv-current .wv-row-title { color: ${ACCENT}; }
 .wv-num { width: 26px; flex: none; text-align: right; font-variant-numeric: tabular-nums; color: rgba(235, 235, 245, .45); }
 .wv-row-main { flex: 1; min-width: 0; }
-.wv-row-title { font-size: 16px; }
+.wv-row-title { font-size: 16px; transition: color .3s; }
 .wv-row-sub { font-size: 13px; margin-top: 2px; }
 .wv-row-time { flex: none; font-size: 14px; font-variant-numeric: tabular-nums; color: rgba(235, 235, 245, .45); }
 
-.wv-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; width: 17px; }
+.wv-eq { animation: wv-fade-in .35s ease both; display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; width: 17px; }
 .wv-eq i { width: 3px; height: 30%; border-radius: 1px; background: ${ACCENT}; animation: wv-eq 1s ease-in-out infinite; }
 .wv-eq i:nth-child(2) { animation-delay: -.35s; }
 .wv-eq i:nth-child(3) { animation-delay: -.7s; }
@@ -83,7 +87,7 @@ export const CSS = `
 .wv-album-buttons { display: flex; gap: 14px; margin-top: 18px; }
 .wv-footer { font-size: 14px; margin: 16px 14px 8px; }
 
-.wv-mini { position: sticky; bottom: 12px; margin-top: 26px; display: flex; align-items: center; gap: 12px;
+.wv-mini { animation: wv-rise .5s .15s cubic-bezier(.2, .8, .2, 1) backwards; position: sticky; bottom: 12px; margin-top: 26px; display: flex; align-items: center; gap: 12px;
   padding: 8px 12px 8px 8px; border-radius: 16px; background: rgba(40, 40, 42, .8);
   backdrop-filter: blur(30px) saturate(1.8); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
 .wv-mini.wv-focused, .wv-mini .wv-focused { box-shadow: 0 0 0 2px #fff; }
@@ -126,6 +130,37 @@ export const CSS = `
 .wv-round.wv-on { background: rgba(255, 255, 255, .82); color: #1c1c1e; }
 .wv-round.wv-focused { box-shadow: 0 0 0 2px #fff; }
 .wv-np-right { flex: 1; max-width: 620px; min-width: 0; display: flex; flex-direction: column; }
+
+/* Motion: entrances, page and tab changes, presses. */
+@keyframes wv-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes wv-from-right { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes wv-from-left { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes wv-settle { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes wv-sheet { from { opacity: 0; transform: translateY(60px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes wv-cover-in { from { opacity: 0; scale: .86; } to { opacity: 1; scale: 1; } }
+@keyframes wv-press { 0% { scale: 1; } 35% { scale: .94; } 100% { scale: 1; } }
+@keyframes wv-pop { 0% { scale: .4; opacity: .2; } 55% { scale: 1.35; opacity: 1; } 100% { scale: 1; } }
+@keyframes wv-swap { from { scale: .5; opacity: 0; rotate: -30deg; } to { scale: 1; opacity: 1; rotate: 0deg; } }
+@keyframes wv-busy { 50% { background: rgba(118, 118, 128, .45); } }
+.wv-enter { animation: wv-rise .45s cubic-bezier(.2, .8, .2, 1) backwards; }
+.wv-from-right { animation: wv-from-right .42s cubic-bezier(.2, .8, .2, 1) both; }
+.wv-from-left { animation: wv-from-left .42s cubic-bezier(.2, .8, .2, 1) both; }
+.wv-settle { animation: wv-settle .45s cubic-bezier(.2, .8, .2, 1) both; }
+.wv-sheet { position: absolute; inset: 0; animation: wv-sheet .6s cubic-bezier(.2, .9, .25, 1) both; }
+.wv-sheet .wv-np-cover { animation: wv-cover-in .65s .05s cubic-bezier(.2, .9, .3, 1.15) backwards; }
+.wv-sheet .wv-np-left > :not(.wv-np-cover) { animation: wv-rise .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+.wv-sheet .wv-np-left > :nth-child(2) { animation-delay: .1s; }
+.wv-sheet .wv-np-left > :nth-child(3) { animation-delay: .15s; }
+.wv-sheet .wv-np-left > :nth-child(4) { animation-delay: .2s; }
+.wv-sheet .wv-np-left > :nth-child(5) { animation-delay: .25s; }
+.wv-sheet .wv-np-left > :nth-child(6) { animation-delay: .3s; }
+.wv-album-head > :first-child { animation: wv-cover-in .55s cubic-bezier(.2, .9, .3, 1.15) backwards; }
+.wv-album-head > :last-child { animation: wv-rise .5s .1s cubic-bezier(.2, .8, .2, 1) backwards; }
+.wv-pressed { animation: wv-press .34s cubic-bezier(.3, .7, .4, 1); }
+.wv-swap, .wv-pop { display: inline-flex; }
+.wv-swap { animation: wv-swap .32s cubic-bezier(.2, .9, .3, 1.25) both; }
+.wv-pop { animation: wv-pop .5s cubic-bezier(.2, .9, .3, 1.2) both; }
+.wv-pill.wv-busy { animation: wv-busy 1.2s ease-in-out infinite; }
 
 .wv-credit { padding: 28px 12px 0; font-size: 11px; color: rgba(255, 255, 255, .22); }
 .wv-lyrics { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 34vh 6px 40vh; scrollbar-width: none;

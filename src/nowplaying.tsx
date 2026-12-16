@@ -1,13 +1,13 @@
 import { Focusable } from "@decky/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { IoDiscOutline, IoHeart, IoHeartOutline, IoList, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoShuffle, IoVolumeHigh, IoVolumeLow } from "react-icons/io5";
+import { IoDiscOutline, IoHeart, IoHeartOutline, IoList, IoPlayBack, IoPlayForward, IoShuffle, IoVolumeHigh, IoVolumeLow } from "react-icons/io5";
 import { MdLyrics, MdRepeat, MdRepeatOne } from "react-icons/md";
 import { Lyrics, Track, getLyrics } from "./api";
 import { formatTime, strings } from "./i18n";
 import { SongRow } from "./library";
 import { trackMenu } from "./menus";
 import { usePlayer } from "./player";
-import { Art, Backdrop, Button, SEEK_STEP, VOLUME_STEP, albumTitle, fraction, sideways, trackArtist } from "./ui";
+import { Art, Backdrop, Button, PlayIcon, SEEK_STEP, VOLUME_STEP, albumTitle, fraction, sideways, trackArtist } from "./ui";
 
 type Panel = "lyrics" | "queue" | null;
 const QUEUE_SHOWN = 100;
@@ -127,7 +127,7 @@ function QueuePanel({ openAlbum }: { openAlbum: (id: string) => void }) {
         </div>)}
         <div className={`wv-queue-title wv-next-anchor ${played.length ? "wv-after-history" : ""}`}>{t.upNext}</div>
         {album && <div className="wv-sub" style={{ fontSize: 13, marginBottom: 8 }}>{t.playingFrom(albumTitle(album))}</div>}
-        {upcoming.map((track, offset) => <SongRow key={`${start + offset}-${track.id}`} track={track} cover
+        {upcoming.map((track, offset) => <SongRow key={`${start + offset}-${track.id}`} track={track} cover enter={offset}
           current={false} playing={false} subtitle={trackArtist(track)}
           onActivate={() => state.jump(start + offset)} onOptions={target => menu(track, start + offset, target)} />)}
         {!upcoming.length && <div className="wv-sub" style={{ padding: "8px 2px" }}>
@@ -208,7 +208,7 @@ export function NowPlaying({ openAlbum }: { openAlbum: (id: string) => void }) {
         <Focusable className="wv-controls" flow-children="row">
           <Button className="wv-ctl" onActivate={() => state.previous()}><IoPlayBack size={38} /></Button>
           <Button className="wv-ctl wv-big" preferred onActivate={() => state.toggle()} label={t.hints.playPause}>
-            {state.playing ? <IoPause size={52} /> : <IoPlay size={52} />}</Button>
+            <PlayIcon playing={state.playing} size={52} /></Button>
           <Button className="wv-ctl" onActivate={() => state.next()}><IoPlayForward size={38} /></Button>
         </Focusable>
         <Focusable noFocusRing className="wv-volume" focusClassName="wv-focused" onOKActionDescription={t.volume}
@@ -224,7 +224,8 @@ export function NowPlaying({ openAlbum }: { openAlbum: (id: string) => void }) {
             label={t.lyrics}><MdLyrics size={22} /></Button>
           <Button className={`wv-round ${favorite ? "wv-heart" : ""}`} onActivate={() => { if (track) void state.toggleFavorite(track); }}
             label={favorite ? t.unfavorite : t.favorite}>
-            {favorite ? <IoHeart size={22} /> : <IoHeartOutline size={22} />}</Button>
+            <span key={favorite ? "on" : "off"} className="wv-pop">
+              {favorite ? <IoHeart size={22} /> : <IoHeartOutline size={22} />}</span></Button>
           <Button className="wv-round" onActivate={() => { if (album) openAlbum(album.id); }} label={t.goToAlbum}>
             <IoDiscOutline size={22} /></Button>
           <Button className={`wv-round ${panel === "queue" ? "wv-on" : ""}`} onActivate={() => setPanel("queue")}

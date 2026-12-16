@@ -46,3 +46,8 @@
 - Después: cola como Apple Music (Historial arriba, al deslizar; A continuación al inicio; la canción en curso
   no es una fila). Encabezado de Biblioteca en dos filas fijas: título y Actualizar; pestañas a la izquierda y
   Ordenar solo en Álbumes, a la derecha. Actualizar ya no cambia de texto (gira el icono), nada se desplaza.
+- Después (pedido del dueño): más animación. Indicador deslizante en las pestañas y contenido que entra
+  desde el lado de la pestaña elegida; páginas que entran desde la derecha al abrir y desde la izquierda al
+  volver; Reproduciendo sube como una hoja con la portada y los controles escalonados; filas y portadas que
+  entran una tras otra; cada botón se encoge un instante al pulsarlo; play/pausa y el corazón cambian con un
+  giro o rebote; Actualizar gira el icono y pulsa mientras busca.

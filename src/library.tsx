@@ -1,17 +1,18 @@
 import { Focusable, Menu, MenuItem, showContextMenu } from "@decky/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  IoAdd, IoEllipsisHorizontal, IoHeart, IoMusicalNotes, IoPause, IoPlay, IoPlayForward, IoRefresh, IoShuffle,
+  IoAdd, IoEllipsisHorizontal, IoHeart, IoMusicalNotes, IoPlay, IoPlayForward, IoRefresh, IoShuffle,
   IoSwapVertical,
 } from "react-icons/io5";
 import { Album, Track } from "./api";
 import { albumMenu, newPlaylist, playlistMenu, trackMenu } from "./menus";
 import { SortKey, formatTime, strings } from "./i18n";
 import { usePlayer } from "./player";
-import { Art, Button, Equalizer, albumArtist, albumTitle, trackArtist } from "./ui";
+import { Art, Button, Equalizer, PlayIcon, albumArtist, albumTitle, enterDelay, trackArtist } from "./ui";
 
 export type Tab = "albums" | "songs" | "playlists";
 export const FAVORITES = "favorites";
+const TABS: Tab[] = ["albums", "songs", "playlists"];
 const MAINTAIN_X = 2;       // NavEntryPositionPreferences.MAINTAIN_X: up/down keeps the column
 const TILE = 172;
 const GAP = 14;
@@ -56,24 +57,27 @@ function AlbumGrid({ albums, openAlbum }: { albums: Album[]; openAlbum: (id: str
   for (let index = 0; index < albums.length; index += columns) rows.push(albums.slice(index, index + columns));
   return <div ref={box}>
     <Focusable className="wv-grid">
-      {rows.map(row => <Focusable key={row[0].id} className="wv-grid-row" flow-children="row"
+      {rows.map((row, rowIndex) => <Focusable key={row[0].id} className="wv-grid-row" flow-children="row"
         navEntryPreferPosition={MAINTAIN_X}>
-        {row.map(album => <Button key={album.id} className="wv-tile" label={strings().hints.open}
+        {row.map((album, column) => <div key={album.id} className="wv-enter" style={enterDelay(rowIndex * columns + column, 30, 18)}>
+        <Button className="wv-tile" label={strings().hints.open}
           onActivate={() => openAlbum(album.id)} onOptions={event => albumMenu(album, event.target ?? undefined)}>
           <Art cover={album.cover} size={TILE - 16} />
           <div className="wv-tile-title wv-ellipsis">{albumTitle(album)}</div>
           <div className="wv-tile-sub wv-sub wv-ellipsis">{albumArtist(album)}</div>
-        </Button>)}
+        </Button></div>)}
       </Focusable>)}
     </Focusable>
   </div>;
 }
 
-export function SongRow({ track, current, playing, onActivate, onOptions, cover, number, subtitle }: {
+export function SongRow({ track, current, playing, onActivate, onOptions, cover, number, subtitle, enter }: {
   track: Track; current: boolean; playing: boolean; onActivate: () => void; onOptions: (target?: EventTarget) => void;
   cover?: boolean; number?: number | null; subtitle?: string | null;
+  /** Position in the list: the row slides in after the ones above it. */
+  enter?: number;
 }) {
-  return <Button className={`wv-row ${current ? "wv-current" : ""}`} onActivate={onActivate}
+  const row = <Button className={`wv-row ${current ? "wv-current" : ""}`} onActivate={onActivate}
     onOptions={event => onOptions(event.target ?? undefined)}>
     {cover
       ? <div style={{ position: "relative" }}><Art cover={track.cover} size={42} radius={6} />
@@ -87,6 +91,7 @@ export function SongRow({ track, current, playing, onActivate, onOptions, cover,
     </div>
     <span className="wv-row-time">{track.duration ? formatTime(track.duration) : ""}</span>
   </Button>;
+  return enter == null ? row : <div className="wv-enter" style={enterDelay(enter)}>{row}</div>;
 }
 
 export function MiniPlayer({ openNow }: { openNow: () => void }) {
@@ -97,14 +102,14 @@ export function MiniPlayer({ openNow }: { openNow: () => void }) {
   return <Focusable className="wv-mini" flow-children="row">
     <Button className="wv-row" onActivate={openNow} label={t.nowPlaying}>
       <Art cover={track.cover} size={46} radius={8} eager />
-      <div className="wv-mini-main" style={{ minWidth: 0 }}>
+      <div key={track.id} className="wv-mini-main wv-fade" style={{ minWidth: 0 }}>
         <div className="wv-row-title wv-ellipsis" style={{ fontWeight: 600 }}>{track.title}</div>
         <div className="wv-row-sub wv-sub wv-ellipsis">{trackArtist(track)}</div>
       </div>
     </Button>
     <div style={{ flex: 1 }} />
     <Button className="wv-round" onActivate={() => state.toggle()} label={t.hints.playPause}>
-      {state.playing ? <IoPause size={24} /> : <IoPlay size={24} />}
+      <PlayIcon playing={state.playing} size={24} />
     </Button>
     <Button className="wv-round" onActivate={() => state.next()}><IoPlayForward size={24} /></Button>
   </Focusable>;
@@ -125,6 +130,10 @@ export function LibraryView({ tab, onTab, openAlbum, openPlaylist, openNow }: {
   const albums = useMemo(() => sortAlbums(library?.albums ?? [], sort), [library, sort]);
   const songs = useMemo(() => tab === "songs" ? allSongs(library?.albums ?? []) : [], [library, tab]);
   const current = state.current;
+  const last = useRef({ tab, motion: "" });
+  if (last.current.tab !== tab) {
+    last.current = { tab, motion: TABS.indexOf(tab) > TABS.indexOf(last.current.tab) ? "wv-from-right" : "wv-from-left" };
+  }
   const chooseSort = (target?: EventTarget) => showContextMenu(<Menu label={t.sort.label}>
     {SORTS.map(item => <MenuItem key={item} onSelected={() => setSort(item)}>
       {item === sort ? "✓ " : ""}{t.sort[item]}</MenuItem>)}
@@ -140,13 +149,14 @@ export function LibraryView({ tab, onTab, openAlbum, openPlaylist, openNow }: {
     <div className="wv-header wv-top">
       <Focusable className="wv-header-row" flow-children="row">
         <div className="wv-large-title">{t.library}</div>
-        <Button className="wv-pill" onActivate={() => { if (!state.loading) void state.refresh(true); }}
+        <Button className={`wv-pill ${state.loading ? "wv-busy" : ""}`} onActivate={() => { if (!state.loading) void state.refresh(true); }}
           label={state.loading ? t.scanning : t.refresh}>
           <IoRefresh className={state.loading ? "wv-spin" : ""} /> {t.refresh}</Button>
       </Focusable>
       <Focusable className="wv-header-row" flow-children="row">
         <div className="wv-segments">
-          {(["albums", "songs", "playlists"] as Tab[]).map(item => <Button key={item}
+          <div className="wv-seg-thumb" style={{ transform: `translateX(${Math.max(0, TABS.indexOf(tab)) * 100}%)` }} />
+          {TABS.map(item => <Button key={item}
             className={`wv-segment ${tab === item ? "wv-on" : ""}`} onActivate={() => onTab(item)}>
             {item === "albums" ? t.albums : item === "songs" ? t.songs : t.playlists}</Button>)}
         </div>
@@ -155,6 +165,7 @@ export function LibraryView({ tab, onTab, openAlbum, openPlaylist, openNow }: {
           <IoSwapVertical /> {t.sort[sort]}</Focusable>}
       </Focusable>
     </div>
+    <div key={tab} className={last.current.motion}>
     {notice && <div className="wv-note">{notice}</div>}
     {library?.truncated && <div className="wv-note">{t.truncated}</div>}
     {tab === "albums" && albums.length > 0 && <>
@@ -165,7 +176,7 @@ export function LibraryView({ tab, onTab, openAlbum, openPlaylist, openNow }: {
       <Button className="wv-pill" onActivate={() => state.shuffleAll(songs)}>
         <IoShuffle /> {t.shuffle}</Button>
       <div style={{ height: 10 }} />
-      {songs.slice(0, shown).map((track, index) => <SongRow key={track.id} track={track} cover
+      {songs.slice(0, shown).map((track, index) => <SongRow key={track.id} track={track} cover enter={index}
         current={current?.id === track.id} playing={state.playing}
         subtitle={`${trackArtist(track)} · ${albumTitle(state.album(track.album))}`}
         onActivate={() => state.playList(songs, index, state.shuffle)}
@@ -174,6 +185,7 @@ export function LibraryView({ tab, onTab, openAlbum, openPlaylist, openNow }: {
         {`+ ${Math.min(SONGS_PAGE, songs.length - shown)}`}</Button>}
     </Focusable>}
     {tab === "playlists" && library && <PlaylistGrid openPlaylist={openPlaylist} />}
+    </div>
     <MiniPlayer openNow={openNow} />
   </>;
 }
@@ -214,7 +226,10 @@ function PlaylistGrid({ openPlaylist }: { openPlaylist: (id: string) => void }) 
   return <div ref={box}>
     <Focusable className="wv-grid">
       {rows.map((row, index) => <Focusable key={index} className="wv-grid-row" flow-children="row"
-        navEntryPreferPosition={MAINTAIN_X}>{row.map(tile)}</Focusable>)}
+        navEntryPreferPosition={MAINTAIN_X}>
+        {row.map((item, column) => <div key={item.kind === "playlist" ? item.id : item.kind} className="wv-enter"
+          style={enterDelay(index * columns + column, 30, 18)}>{tile(item)}</div>)}
+      </Focusable>)}
     </Focusable>
   </div>;
 }
@@ -266,7 +281,7 @@ export function PlaylistView({ id, openNow, openAlbum, close }: {
     </div>
     {!tracks.length && <div className="wv-note">{favorites ? t.favoritesEmpty : t.playlistEmpty}</div>}
     <Focusable className="wv-list">
-      {tracks.map((track, index) => <div key={track.id}>
+      {tracks.map((track, index) => <div key={track.id} className="wv-enter" style={enterDelay(index)}>
         {index > 0 && <div className="wv-row-line" />}
         <SongRow track={track} cover current={current?.id === track.id} playing={state.playing}
           subtitle={`${trackArtist(track)} · ${albumTitle(state.album(track.album))}`}
@@ -303,7 +318,7 @@ export function AlbumView({ id, openNow }: { id: string; openNow: () => void }) 
       </div>
     </div>
     <Focusable className="wv-list">
-      {album.tracks.map((track, index) => <div key={track.id}>
+      {album.tracks.map((track, index) => <div key={track.id} className="wv-enter" style={enterDelay(index)}>
         {index > 0 && <div className="wv-row-line" />}
         <SongRow track={track} number={track.track ?? index + 1} current={current?.id === track.id}
           playing={state.playing} subtitle={track.artist && track.artist !== album.artist ? track.artist : null}

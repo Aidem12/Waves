@@ -4,7 +4,7 @@ import {
 } from "@decky/ui";
 import { FocusEvent, useEffect, useRef, useState } from "react";
 import {
-  IoAlbums, IoChevronDown, IoMusicalNotes, IoSettingsOutline, IoPause, IoPlay, IoPlayBack, IoPlayForward, IoVolumeHigh, IoVolumeLow,
+  IoAlbums, IoChevronDown, IoMusicalNotes, IoSettingsOutline, IoPlayBack, IoPlayForward, IoVolumeHigh, IoVolumeLow,
 } from "react-icons/io5";
 import { Options, getOptions, setOnlineLyrics, setVolumeToast } from "./api";
 import { formatTime, loadSteamLanguage, strings } from "./i18n";
@@ -13,7 +13,7 @@ import { NowPlaying } from "./nowplaying";
 import { player, usePlayer } from "./player";
 import { CSS } from "./styles";
 import {
-  Art, Backdrop, Button, SEEK_STEP, VOLUME_STEP, albumTitle, fraction, sideways, trackArtist,
+  Art, Backdrop, Button, PlayIcon, SEEK_STEP, VOLUME_STEP, albumTitle, fraction, sideways, trackArtist,
 } from "./ui";
 
 const ROUTE = "/waves";
@@ -56,6 +56,13 @@ function WavesPage() {
     return () => node.removeEventListener("scroll", pin, true);
   }, []);
   const view = stack[stack.length - 1];
+  // Opening a page slides it in from the right; going back, from the left (or settles, from Now Playing).
+  const motion = useRef({ depth: stack.length, top: view.kind as string, name: "wv-fade" });
+  if (motion.current.depth !== stack.length) {
+    const forward = stack.length > motion.current.depth;
+    const name = forward ? "wv-from-right" : motion.current.top === "now" ? "wv-settle" : "wv-from-left";
+    motion.current = { depth: stack.length, top: view.kind, name };
+  }
   const setTab = (value: Tab) => { savedTab = value; setTabState(value); };
   const push = (next: View) => setStack(current => {
     const top = current[current.length - 1];
@@ -84,7 +91,7 @@ function WavesPage() {
 
   let body;
   if (view.kind === "now") {
-    body = <NowPlaying openAlbum={openAlbum} />;
+    body = <div key="now" className="wv-sheet"><NowPlaying openAlbum={openAlbum} /></div>;
   } else {
     // Steam only scrolls until the focused button is visible, so the title above the first row stayed
     // hidden when going back up: the first rows (.wv-top) scroll the page to the very top.
@@ -92,7 +99,7 @@ function WavesPage() {
       if ((event.target as HTMLElement | null)?.closest?.(".wv-top")) scroller.current?.scrollTo?.({ top: 0, behavior: "smooth" });
     };
     body = <div ref={scroller} className="wv-scroll" onFocus={toTop}>
-      <div key={"id" in view ? `${view.kind}-${view.id}` : "library"} className="wv-fade">
+      <div key={"id" in view ? `${view.kind}-${view.id}` : "library"} className={motion.current.name}>
         {view.kind === "album" ? <AlbumView id={view.id} openNow={openNow} />
           : view.kind === "playlist" ? <PlaylistView id={view.id} openNow={openNow} openAlbum={openAlbum} close={back} />
           : <LibraryView tab={tab} onTab={setTab} openAlbum={openAlbum} openPlaylist={openPlaylist} openNow={openNow} />}
@@ -154,7 +161,7 @@ function Panel() {
           <Focusable className="wv-qam-controls" flow-children="row">
             <Button className="wv-ctl" onActivate={() => state.previous()}><IoPlayBack size={26} /></Button>
             <Button className="wv-ctl wv-big" preferred onActivate={() => state.toggle()} label={t.hints.playPause}>
-              {state.playing ? <IoPause size={36} /> : <IoPlay size={36} />}</Button>
+              <PlayIcon playing={state.playing} size={36} /></Button>
             <Button className="wv-ctl" onActivate={() => state.next()}><IoPlayForward size={26} /></Button>
           </Focusable>
           <Focusable noFocusRing className="wv-volume" focusClassName="wv-focused" onOKActionDescription={t.volume}

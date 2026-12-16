@@ -1,6 +1,6 @@
 import { Focusable, GamepadEvent } from "@decky/ui";
 import { MouseEvent, ReactNode, useEffect, useRef, useState } from "react";
-import { IoMusicalNotes } from "react-icons/io5";
+import { IoMusicalNotes, IoPause, IoPlay } from "react-icons/io5";
 import { Album, Track } from "./api";
 import { strings } from "./i18n";
 import { player } from "./player";
@@ -128,6 +128,19 @@ export function Backdrop({ cover }: { cover: string | null | undefined }) {
   </>;
 }
 
+const PRESS_MS = 340;
+
+/** Play or pause: the new icon turns in when it changes. */
+export function PlayIcon({ playing, size }: { playing: boolean; size: number }) {
+  return <span key={playing ? "pause" : "play"} className="wv-swap">
+    {playing ? <IoPause size={size} /> : <IoPlay size={size} />}</span>;
+}
+
+/** Entrance delay of the n-th item of a list or grid (the first ones one after another, then together). */
+export function enterDelay(index: number, step = 26, last = 16) {
+  return { animationDelay: `${Math.min(index, last) * step}ms` };
+}
+
 export function Equalizer({ playing }: { playing: boolean }) {
   return <span className={`wv-eq ${playing ? "" : "wv-paused"}`}><i /><i /><i /><i /></span>;
 }
@@ -137,7 +150,16 @@ export function Button({ className, onActivate, onOptions, children, label, pref
   className: string; onActivate: () => void; onOptions?: (event: GamepadEvent) => void; children: ReactNode;
   label?: string; preferred?: boolean;
 }) {
-  return <Focusable noFocusRing className={className} focusClassName="wv-focused" onActivate={onActivate}
+  // A short squeeze when pressed (A or a tap), so every choice is felt.
+  const [pressed, setPressed] = useState(0);
+  useEffect(() => {
+    if (!pressed) return;
+    const timer = setTimeout(() => setPressed(0), PRESS_MS);
+    return () => clearTimeout(timer);
+  }, [pressed]);
+  const activate = () => { setPressed(count => count + 1); onActivate(); };
+  return <Focusable noFocusRing className={pressed ? `${className} wv-pressed` : className} focusClassName="wv-focused"
+    onActivate={activate}
     onOKActionDescription={label} preferredFocus={preferred} aria-label={label}
     onOptionsButton={onOptions} onMenuButton={onOptions}
     onOptionsActionDescription={onOptions ? strings().hints.options : undefined}>
