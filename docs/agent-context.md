@@ -36,3 +36,7 @@
   portada grande, controles redondos y barras propias de progreso y volumen. Los interruptores van plegados
   en "Ajustes" (el dueño quiere el panel limpio). La portada de Reproduciendo se ajusta al alto libre de la
   columna para que nada se corte arriba ni abajo.
+- 0.3.0 (pedido del dueño): la cola ya no borra las canciones reproducidas (antes solo mostraba las
+  siguientes, así que se vaciaba); ahora muestra las reproducidas atenuadas, la actual y las siguientes.
+  Favoritos (♥ en Reproduciendo y en el menú Y) y playlists propias (pestaña Playlists, crear, renombrar,
+  eliminar, añadir y quitar canciones), guardadas por id en los ajustes del plugin.

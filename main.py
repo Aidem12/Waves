@@ -6,6 +6,7 @@ import decky
 from backend import state as saved
 from backend.library import Library, music_folder
 from backend.online import Offline, OnlineLyrics
+from backend.playlists import Playlists
 from backend.server import MediaServer
 
 
@@ -18,6 +19,8 @@ class Plugin:
         self.state_path = os.path.join(settings_dir, "state.json")
         self.options_path = os.path.join(settings_dir, "options.json")
         self.options = saved.load_options(self.options_path)
+        self.collections = Playlists(os.path.join(settings_dir, "playlists.json"))
+        self.collections_lock = asyncio.Lock()
         self.scanning = None
 
     async def _main(self):
@@ -87,6 +90,37 @@ class Plugin:
         if type(enabled) is bool:
             self.options["volume_toast"] = enabled
         return await self._save_options()
+
+    # Favourites and playlists. Every call answers with all of them: {favorites, playlists: [{id, name, tracks}]}.
+    async def get_collections(self):
+        return self.collections.data
+
+    async def _change(self, action, *args):
+        try:
+            async with self.collections_lock:
+                return await asyncio.to_thread(action, *args)
+        except (LookupError, ValueError):
+            return None
+
+    async def set_favorite(self, track_id, on):
+        return await self._change(self.collections.set_favorite, track_id, on)
+
+    async def create_playlist(self, name, tracks=None):
+        """{id, collections}, or None for an empty name or too many playlists."""
+        created = await self._change(self.collections.create, name, tracks)
+        return {"id": created, "collections": self.collections.data} if created else None
+
+    async def rename_playlist(self, playlist_id, name):
+        return await self._change(self.collections.rename, playlist_id, name)
+
+    async def delete_playlist(self, playlist_id):
+        return await self._change(self.collections.delete, playlist_id)
+
+    async def add_to_playlist(self, playlist_id, tracks):
+        return await self._change(self.collections.add, playlist_id, tracks)
+
+    async def remove_from_playlist(self, playlist_id, track_id):
+        return await self._change(self.collections.remove, playlist_id, track_id)
 
     async def get_state(self):
         return await asyncio.to_thread(saved.load, self.state_path)

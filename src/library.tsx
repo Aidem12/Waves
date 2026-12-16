@@ -1,13 +1,17 @@
-import { toaster } from "@decky/api";
 import { Focusable, Menu, MenuItem, showContextMenu } from "@decky/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { IoPause, IoPlay, IoPlayForward, IoRefresh, IoShuffle, IoSwapVertical } from "react-icons/io5";
+import {
+  IoAdd, IoEllipsisHorizontal, IoHeart, IoMusicalNotes, IoPause, IoPlay, IoPlayForward, IoRefresh, IoShuffle,
+  IoSwapVertical,
+} from "react-icons/io5";
 import { Album, Track } from "./api";
+import { albumMenu, newPlaylist, playlistMenu, trackMenu } from "./menus";
 import { SortKey, formatTime, strings } from "./i18n";
-import { player, usePlayer } from "./player";
+import { usePlayer } from "./player";
 import { Art, Button, Equalizer, albumArtist, albumTitle, trackArtist } from "./ui";
 
-export type Tab = "albums" | "songs";
+export type Tab = "albums" | "songs" | "playlists";
+export const FAVORITES = "favorites";
 const MAINTAIN_X = 2;       // NavEntryPositionPreferences.MAINTAIN_X: up/down keeps the column
 const TILE = 172;
 const GAP = 14;
@@ -28,30 +32,6 @@ export function sortAlbums(albums: Album[], sort: SortKey): Album[] {
 
 function allSongs(albums: Album[]): Track[] {
   return albums.flatMap(album => album.tracks).sort((a, b) => collator.compare(a.title, b.title));
-}
-
-export function trackMenu(track: Track, openAlbum?: (id: string) => void, target?: EventTarget) {
-  const t = strings();
-  showContextMenu(<Menu label={track.title}>
-    <MenuItem onSelected={() => { player.playNext([track]); toaster.toast({ title: t.playNext, body: track.title }); }}>
-      {t.playNext}</MenuItem>
-    <MenuItem onSelected={() => { player.addToQueue([track]); toaster.toast({ title: t.addToQueue, body: track.title }); }}>
-      {t.addToQueue}</MenuItem>
-    {openAlbum && <MenuItem onSelected={() => openAlbum(track.album)}>{t.goToAlbum}</MenuItem>}
-  </Menu>, target ?? window);
-}
-
-function albumMenu(album: Album, target?: EventTarget) {
-  const t = strings();
-  const name = albumTitle(album);
-  showContextMenu(<Menu label={name}>
-    <MenuItem onSelected={() => player.playList(album.tracks)}>{t.play}</MenuItem>
-    <MenuItem onSelected={() => player.shuffleAll(album.tracks)}>{t.shuffle}</MenuItem>
-    <MenuItem onSelected={() => { player.playNext(album.tracks); toaster.toast({ title: t.playNext, body: name }); }}>
-      {t.playNext}</MenuItem>
-    <MenuItem onSelected={() => { player.addToQueue(album.tracks); toaster.toast({ title: t.addToQueue, body: name }); }}>
-      {t.addToQueue}</MenuItem>
-  </Menu>, target ?? window);
 }
 
 function useWidth() {
@@ -132,8 +112,9 @@ export function MiniPlayer({ openNow }: { openNow: () => void }) {
 
 let savedSort: SortKey = "recent";
 
-export function LibraryView({ tab, onTab, openAlbum, openNow }: {
-  tab: Tab; onTab: (tab: Tab) => void; openAlbum: (id: string) => void; openNow: () => void;
+export function LibraryView({ tab, onTab, openAlbum, openPlaylist, openNow }: {
+  tab: Tab; onTab: (tab: Tab) => void; openAlbum: (id: string) => void; openPlaylist: (id: string) => void;
+  openNow: () => void;
 }) {
   const t = strings();
   const state = usePlayer();
@@ -160,9 +141,9 @@ export function LibraryView({ tab, onTab, openAlbum, openNow }: {
       <div className="wv-large-title">{t.library}</div>
       <Focusable style={{ display: "flex", gap: 10, alignItems: "center" }} flow-children="row">
         <div className="wv-segments">
-          {(["albums", "songs"] as Tab[]).map(item => <Button key={item}
+          {(["albums", "songs", "playlists"] as Tab[]).map(item => <Button key={item}
             className={`wv-segment ${tab === item ? "wv-on" : ""}`} onActivate={() => onTab(item)}>
-            {item === "albums" ? t.albums : t.songs}</Button>)}
+            {item === "albums" ? t.albums : item === "songs" ? t.songs : t.playlists}</Button>)}
         </div>
         {tab === "albums" && <Focusable noFocusRing className="wv-pill" focusClassName="wv-focused"
           onActivate={event => chooseSort(event?.target ?? undefined)}>
@@ -185,10 +166,112 @@ export function LibraryView({ tab, onTab, openAlbum, openNow }: {
         current={current?.id === track.id} playing={state.playing}
         subtitle={`${trackArtist(track)} · ${albumTitle(state.album(track.album))}`}
         onActivate={() => state.playList(songs, index, state.shuffle)}
-        onOptions={target => trackMenu(track, openAlbum, target)} />)}
+        onOptions={target => trackMenu(track, { openAlbum, target })} />)}
       {songs.length > shown && <Button className="wv-pill" onActivate={() => setShown(shown + SONGS_PAGE)}>
         {`+ ${Math.min(SONGS_PAGE, songs.length - shown)}`}</Button>}
     </Focusable>}
+    {tab === "playlists" && library && <PlaylistGrid openPlaylist={openPlaylist} />}
+    <MiniPlayer openNow={openNow} />
+  </>;
+}
+
+type PlaylistTile = { kind: "favorites" } | { kind: "playlist"; id: string } | { kind: "new" };
+
+/** Favorites first, then the playlists, then a tile to make a new one. */
+function PlaylistGrid({ openPlaylist }: { openPlaylist: (id: string) => void }) {
+  const t = strings();
+  const state = usePlayer();
+  const { box, width } = useWidth();
+  const columns = Math.max(1, Math.floor((width + GAP) / (TILE + GAP)));
+  const tiles: PlaylistTile[] = [{ kind: "favorites" },
+    ...state.collections.playlists.map(item => ({ kind: "playlist" as const, id: item.id })), { kind: "new" }];
+  const rows: PlaylistTile[][] = [];
+  for (let index = 0; index < tiles.length; index += columns) rows.push(tiles.slice(index, index + columns));
+  const tile = (item: PlaylistTile) => {
+    if (item.kind === "new") {
+      return <Button key="new" className="wv-tile" label={t.newPlaylist} onActivate={() => newPlaylist([], openPlaylist)}>
+        <div className="wv-art wv-new-art" style={{ width: TILE - 16, height: TILE - 16, borderRadius: 10 }}>
+          <IoAdd size={56} /></div>
+        <div className="wv-tile-title wv-ellipsis">{t.newPlaylist}</div>
+        <div className="wv-tile-sub wv-sub">&nbsp;</div>
+      </Button>;
+    }
+    const favorites = item.kind === "favorites";
+    const playlist = item.kind === "playlist" ? state.playlist(item.id) : null;
+    const ids = favorites ? state.collections.favorites : playlist?.tracks ?? [];
+    const count = state.tracksOf(ids).length;
+    const id = favorites ? FAVORITES : item.id;
+    return <Button key={id} className="wv-tile" label={t.hints.open} onActivate={() => openPlaylist(id)}
+      onOptions={favorites ? undefined : event => playlistMenu(id, event.target ?? undefined)}>
+      <PlaylistArt id={id} size={TILE - 16} />
+      <div className="wv-tile-title wv-ellipsis">{favorites ? t.favorites : playlist?.name}</div>
+      <div className="wv-tile-sub wv-sub wv-ellipsis">{t.songCount(count)}</div>
+    </Button>;
+  };
+  return <div ref={box}>
+    <Focusable className="wv-grid">
+      {rows.map((row, index) => <Focusable key={index} className="wv-grid-row" flow-children="row"
+        navEntryPreferPosition={MAINTAIN_X}>{row.map(tile)}</Focusable>)}
+    </Focusable>
+  </div>;
+}
+
+/** Favorites: a heart; a playlist: the cover of its first song. */
+function PlaylistArt({ id, size, eager = false }: { id: string; size: number; eager?: boolean }) {
+  const state = usePlayer();
+  if (id === FAVORITES) {
+    return <div className="wv-art wv-fav-art" style={{ width: size, height: size, borderRadius: size > 200 ? 12 : 10 }}>
+      <IoHeart size={Math.round(size * .4)} /></div>;
+  }
+  const first = state.tracksOf(state.playlist(id)?.tracks ?? [])[0];
+  if (!first) {
+    return <div className="wv-art" style={{ width: size, height: size, borderRadius: size > 200 ? 12 : 10 }}>
+      <IoMusicalNotes size={Math.round(size * .42)} /></div>;
+  }
+  return <Art cover={first.cover} size={size} radius={size > 200 ? 12 : 10} eager={eager} />;
+}
+
+export function PlaylistView({ id, openNow, openAlbum, close }: {
+  id: string; openNow: () => void; openAlbum: (id: string) => void; close: () => void;
+}) {
+  const t = strings();
+  const state = usePlayer();
+  const favorites = id === FAVORITES;
+  const playlist = favorites ? null : state.playlist(id);
+  if (!favorites && !playlist) return <div className="wv-note">{t.playlistEmpty}</div>;
+  const name = favorites ? t.favorites : playlist!.name;
+  const tracks = state.tracksOf(favorites ? state.collections.favorites : playlist!.tracks);
+  const minutes = Math.max(1, Math.round(tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0) / 60));
+  const current = state.current;
+  return <>
+    <div className="wv-album-head wv-top">
+      <PlaylistArt id={id} size={240} eager />
+      <div style={{ minWidth: 0, paddingBottom: 4 }}>
+        <div className="wv-album-meta wv-sub">{t.playlist}</div>
+        <div className="wv-album-title">{name}</div>
+        <div className="wv-album-artist wv-sub" style={{ fontSize: 17 }}>{t.songCount(tracks.length)}</div>
+        <Focusable className="wv-album-buttons" flow-children="row">
+          <Button className={`wv-pill wv-red ${tracks.length ? "" : "wv-off"}`} preferred
+            onActivate={() => state.playList(tracks)}><IoPlay /> {t.play}</Button>
+          <Button className={`wv-pill wv-red ${tracks.length ? "" : "wv-off"}`}
+            onActivate={() => { if (tracks.length) state.shuffleAll(tracks); }}><IoShuffle /> {t.shuffle}</Button>
+          {!favorites && <Focusable noFocusRing className="wv-pill wv-more" focusClassName="wv-focused"
+            onActivate={event => playlistMenu(id, event?.target ?? undefined, close)}>
+            <IoEllipsisHorizontal /></Focusable>}
+        </Focusable>
+      </div>
+    </div>
+    {!tracks.length && <div className="wv-note">{favorites ? t.favoritesEmpty : t.playlistEmpty}</div>}
+    <Focusable className="wv-list">
+      {tracks.map((track, index) => <div key={track.id}>
+        {index > 0 && <div className="wv-row-line" />}
+        <SongRow track={track} cover current={current?.id === track.id} playing={state.playing}
+          subtitle={`${trackArtist(track)} · ${albumTitle(state.album(track.album))}`}
+          onActivate={() => state.playList(tracks, index, state.shuffle)}
+          onOptions={target => trackMenu(track, { openAlbum, target, playlistId: favorites ? undefined : id })} />
+      </div>)}
+    </Focusable>
+    {tracks.length > 0 && <div className="wv-footer wv-sub">{t.summary(tracks.length, minutes)}</div>}
     <MiniPlayer openNow={openNow} />
   </>;
 }
@@ -222,7 +305,7 @@ export function AlbumView({ id, openNow }: { id: string; openNow: () => void }) 
         <SongRow track={track} number={track.track ?? index + 1} current={current?.id === track.id}
           playing={state.playing} subtitle={track.artist && track.artist !== album.artist ? track.artist : null}
           onActivate={() => state.playList(album.tracks, index, state.shuffle)}
-          onOptions={target => trackMenu(track, undefined, target)} />
+          onOptions={target => trackMenu(track, { target })} />
       </div>)}
     </Focusable>
     <div className="wv-footer wv-sub">{t.summary(album.tracks.length, minutes)}</div>

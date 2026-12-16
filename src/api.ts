@@ -19,6 +19,9 @@ export type Lyrics = {
 };
 export type Options = { online_lyrics: boolean; volume_toast: boolean };
 export type Repeat = "off" | "all" | "one";
+export type Playlist = { id: string; name: string; tracks: string[] };
+/** Favourite songs (newest first) and playlists, as track ids. */
+export type Collections = { favorites: string[]; playlists: Playlist[] };
 export type SavedState = {
   queue: string[]; original: string[]; index: number; position: number; shuffle: boolean; repeat: Repeat;
   volume: number;
@@ -29,5 +32,12 @@ export const getLyrics = callable<[string], Lyrics>("get_lyrics");
 export const getOptions = callable<[], Options>("get_options");
 export const setOnlineLyrics = callable<[boolean], Options>("set_online_lyrics");
 export const setVolumeToast = callable<[boolean], Options>("set_volume_toast");
+export const getCollections = callable<[], Collections>("get_collections");
+export const setFavorite = callable<[string, boolean], Collections | null>("set_favorite");
+export const createPlaylist = callable<[string, string[]], { id: string; collections: Collections } | null>("create_playlist");
+export const renamePlaylist = callable<[string, string], Collections | null>("rename_playlist");
+export const deletePlaylist = callable<[string], Collections | null>("delete_playlist");
+export const addToPlaylist = callable<[string, string[]], Collections | null>("add_to_playlist");
+export const removeFromPlaylist = callable<[string, string], Collections | null>("remove_from_playlist");
 export const getState = callable<[], SavedState>("get_state");
 export const saveState = callable<[SavedState], boolean>("save_state");

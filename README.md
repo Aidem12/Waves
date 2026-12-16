@@ -40,10 +40,15 @@ Open the Library (or choose Refresh) to see new albums: only new or changed file
   volume), and the Library and Now Playing pages. The switches below it are folded under **Settings**.
 - **Volume notice:** pressing the volume buttons while music plays shows the song in a Steam notice
   (turn it off with **Show the song when changing the volume**).
-- **Library:** albums (by recently added, title or artist) or all songs. **Y** opens Play Next / Add to Queue.
+- **Library:** albums (by recently added, title or artist), all songs, or playlists. **Y** opens Play Next,
+  Add to Queue, Add to Favorites and Add to Playlist.
 - **Album:** Play, Shuffle, or start from any song.
+- **Playlists:** Favorites (songs marked with ♥, also from Now Playing) and your own playlists. Make one
+  from the Playlists tab or from Y → Add to Playlist; Y on a playlist renames or deletes it. They are
+  kept in Waves' settings, never in the Music folder.
 - **Now Playing:** big cover on a blurred background, progress, controls and volume, with lyrics or the
-  queue (shuffle and repeat) beside it.
+  queue (shuffle and repeat) beside it. The queue keeps the songs already played, dimmed, above the
+  one playing.
 - **Controls on the pages:** **X** play/pause, **L1/R1** previous/next song, **L2/R2** back/forward
   10 seconds, **B** back. On the progress and volume bars, left/right changes them.
 

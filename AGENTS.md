@@ -42,6 +42,8 @@ Guide for agents (Claude, Codex, Copilot) working in this repository.
 - `backend/server.py`: `ThreadingHTTPServer` on `127.0.0.1`, random port and `secrets` token.
   Only `/<token>/track/<id>` (single byte ranges, `206`/`416`) and `/<token>/cover/<album id>`.
   Files are opened with `O_NOFOLLOW` and only while `realpath` still equals the scanned path.
+- `backend/playlists.py`: favourites (newest first) and playlists `{id: 12 hex, name ≤ 80, tracks}` as track
+  ids in `DECKY_PLUGIN_SETTINGS_DIR/playlists.json` (≤ 200 playlists, ≤ 5000 songs, no repeats; validated on load).
 - `backend/state.py`: queue, position, shuffle, repeat and volume in `DECKY_PLUGIN_SETTINGS_DIR/state.json`
   (validated: ids are 16 hex digits, ≤ 5000), and `options.json`: online lyrics on/off.
 - `src/player.ts`: the single player (an `HTMLAudioElement` created on first play, outside React so music
@@ -51,7 +53,8 @@ Guide for agents (Claude, Codex, Copilot) working in this repository.
 - `src/index.tsx`: Quick Access panel and the `/waves` page (a stack: library → album → now playing;
   B goes back). X play/pause, L1/R1 previous/next, L2/R2 ∓10 s.
 - `src/library.tsx`: library (albums grid in rows like FileTree, songs list in pages of 200), album page,
-  mini player, Y menus. `src/nowplaying.tsx`: Now Playing with lyrics and queue panels.
+  mini player, playlists tab and playlist page. `src/menus.tsx`: Y menus and the name / delete dialogs.
+  `src/nowplaying.tsx`: Now Playing with lyrics and queue panels (the queue shows the played songs too).
 - `src/ui.tsx`: covers and the Now Playing backdrop cross-fade (`useCrossfade`: load the new picture,
   fade it in over the old one; lazy covers start near the screen), equalizer and the Apple-style button.
 - Tracks have their own `cover`: the song's picture for loose songs and mixes, else the album cover.
@@ -71,6 +74,9 @@ Guide for agents (Claude, Codex, Copilot) working in this repository.
 - Lyrics view: each new synced line scrolls back to it and moves the focus there if the focus was in the
   lyrics. The LRCLIB credit sits after the last line, out of sight (the owner did not want it visible).
 - `get_state()`, `save_state(state)`.
+- `get_collections()`, `set_favorite(id, on)`, `create_playlist(name, ids)` → `{id, collections}`,
+  `rename_playlist(id, name)`, `delete_playlist(id)`, `add_to_playlist(id, ids)`, `remove_from_playlist(id, track)`:
+  each answers `{favorites, playlists}` (or null when refused).
 
 ## Safety rules (do not weaken)
 

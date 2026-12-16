@@ -8,7 +8,7 @@ import {
 } from "react-icons/io5";
 import { Options, getOptions, setOnlineLyrics, setVolumeToast } from "./api";
 import { formatTime, loadSteamLanguage, strings } from "./i18n";
-import { AlbumView, LibraryView, Tab } from "./library";
+import { AlbumView, LibraryView, PlaylistView, Tab } from "./library";
 import { NowPlaying } from "./nowplaying";
 import { player, usePlayer } from "./player";
 import { CSS } from "./styles";
@@ -22,7 +22,7 @@ const BUMPER_RIGHT = 6;
 const TRIGGER_LEFT = 7;
 const TRIGGER_RIGHT = 8;
 
-type View = { kind: "library" } | { kind: "album"; id: string } | { kind: "now" };
+type View = { kind: "library" } | { kind: "album"; id: string } | { kind: "playlist"; id: string } | { kind: "now" };
 
 // The page opens on this stack of views; the panel sets it before navigating.
 let startStack: View[] = [{ kind: "library" }];
@@ -43,7 +43,8 @@ function WavesPage() {
   const setTab = (value: Tab) => { savedTab = value; setTabState(value); };
   const push = (next: View) => setStack(current => {
     const top = current[current.length - 1];
-    if (top.kind === next.kind && (top.kind !== "album" || (next.kind === "album" && top.id === next.id))) return current;
+    const same = top.kind === next.kind && (!("id" in top) || ("id" in next && top.id === next.id));
+    if (same) return current;
     return [...current, next];
   });
   const back = () => {
@@ -63,6 +64,7 @@ function WavesPage() {
   };
   const openAlbum = (id: string) => push({ kind: "album", id });
   const openNow = () => push({ kind: "now" });
+  const openPlaylist = (id: string) => push({ kind: "playlist", id });
 
   let body;
   if (view.kind === "now") {
@@ -74,10 +76,10 @@ function WavesPage() {
       if ((event.target as HTMLElement | null)?.closest?.(".wv-top")) scroller.current?.scrollTo?.({ top: 0, behavior: "smooth" });
     };
     body = <div ref={scroller} className="wv-scroll" onFocus={toTop}>
-      <div key={view.kind === "album" ? view.id : "library"} className="wv-fade">
-        {view.kind === "album"
-          ? <AlbumView id={view.id} openNow={openNow} />
-          : <LibraryView tab={tab} onTab={setTab} openAlbum={openAlbum} openNow={openNow} />}
+      <div key={"id" in view ? `${view.kind}-${view.id}` : "library"} className="wv-fade">
+        {view.kind === "album" ? <AlbumView id={view.id} openNow={openNow} />
+          : view.kind === "playlist" ? <PlaylistView id={view.id} openNow={openNow} openAlbum={openAlbum} close={back} />
+          : <LibraryView tab={tab} onTab={setTab} openAlbum={openAlbum} openPlaylist={openPlaylist} openNow={openNow} />}
       </div>
     </div>;
   }

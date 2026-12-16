@@ -146,6 +146,19 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((restored["queue"], restored["position"], restored["repeat"], restored["volume"]),
                          ([track["id"]], 12.5, "all", 0.5))
 
+    async def test_favorites_and_playlists(self):
+        track = (await self.plugin.get_library())["albums"][0]["tracks"][0]["id"]
+        self.assertEqual((await self.plugin.set_favorite(track, True))["favorites"], [track])
+        self.assertIsNone(await self.plugin.set_favorite("x", True))
+        made = await self.plugin.create_playlist("Mix", [track])
+        self.assertEqual(made["collections"]["playlists"][0]["tracks"], [track])
+        self.assertIsNone(await self.plugin.create_playlist(""))
+        self.assertEqual((await self.plugin.remove_from_playlist(made["id"], track))["playlists"][0]["tracks"], [])
+        self.assertEqual((await self.plugin.rename_playlist(made["id"], "Gym"))["playlists"][0]["name"], "Gym")
+        self.assertEqual((await self.plugin.delete_playlist(made["id"]))["playlists"], [])
+        self.assertIsNone(await self.plugin.add_to_playlist(made["id"], [track]))
+        self.assertEqual((await self.plugin.get_collections())["favorites"], [track])
+
     async def test_lrclib_before_lyrics_in_tags(self):
         folder = self.home / "Music" / "Album"
         (folder / "l.flac").write_bytes(samples.flac([("TITLE", "L"), ("LYRICS", "De la etiqueta")]))

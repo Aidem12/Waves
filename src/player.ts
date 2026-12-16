@@ -1,6 +1,9 @@
 import { toaster } from "@decky/api";
 import { useEffect, useState } from "react";
-import { Album, Library, Repeat, SavedState, Track, getLibrary, getState, saveState } from "./api";
+import {
+  Album, Collections, Library, Repeat, SavedState, Track, addToPlaylist, createPlaylist, deletePlaylist, getCollections,
+  getLibrary, getState, removeFromPlaylist, renamePlaylist, saveState, setFavorite,
+} from "./api";
 import { strings } from "./i18n";
 
 // One player for the whole Steam session: it lives outside the page and the panel, so music keeps
@@ -33,6 +36,7 @@ export class Player {
   playing = false;
   position = 0;
   duration = 0;
+  collections: Collections = { favorites: [], playlists: [] };
 
   private tracks = new Map<string, Track>();
   private albums = new Map<string, Album>();
@@ -44,6 +48,8 @@ export class Player {
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private lastSaved = 0;
   private restored = false;
+  private favorites = new Set<string>();
+  private collectionsLoaded = false;
 
   /** time=true: also called on every position change (about four times a second while playing). */
   subscribe(listener: Listener, time = false): () => void {
@@ -59,6 +65,68 @@ export class Player {
   }
 
   get current(): Track | null { return this.queue[this.index] ?? null; }
+  track(id: string): Track | null { return this.tracks.get(id) ?? null; }
+  /** Songs of a list of ids that are still in the library, in order. */
+  tracksOf(ids: string[]): Track[] {
+    return ids.map(id => this.tracks.get(id)).filter((track): track is Track => !!track);
+  }
+
+  // Favourites and playlists (kept by the backend; every change answers with all of them).
+  async loadCollections() {
+    try {
+      const collections = await getCollections();
+      if (collections) { this.collectionsLoaded = true; this.setCollections(collections); }
+    } catch {
+      // The next refresh tries again.
+    }
+  }
+
+  private setCollections(collections: Collections | null | undefined) {
+    if (!collections || !Array.isArray(collections.favorites) || !Array.isArray(collections.playlists)) return;
+    this.collections = collections;
+    this.favorites = new Set(collections.favorites);
+    this.emit();
+  }
+
+  isFavorite(id: string | undefined): boolean { return !!id && this.favorites.has(id); }
+
+  async toggleFavorite(track: Track) {
+    const on = !this.favorites.has(track.id);
+    // Shown at once; the backend's answer replaces it.
+    const favorites = on ? [track.id, ...this.collections.favorites] : this.collections.favorites.filter(id => id !== track.id);
+    this.setCollections({ ...this.collections, favorites });
+    try { this.setCollections(await setFavorite(track.id, on)); } catch { await this.loadCollections(); }
+    return on;
+  }
+
+  playlist(id: string) { return this.collections.playlists.find(item => item.id === id) ?? null; }
+
+  async createPlaylist(name: string, tracks: Track[] = []): Promise<string | null> {
+    try {
+      const made = await createPlaylist(name, tracks.map(track => track.id));
+      if (!made) return null;
+      this.setCollections(made.collections);
+      return made.id;
+    } catch {
+      return null;
+    }
+  }
+
+  async addToPlaylist(id: string, tracks: Track[]) {
+    try { this.setCollections(await addToPlaylist(id, tracks.map(track => track.id))); } catch { /* kept as it was */ }
+  }
+
+  async removeFromPlaylist(id: string, track: Track) {
+    try { this.setCollections(await removeFromPlaylist(id, track.id)); } catch { /* kept as it was */ }
+  }
+
+  async renamePlaylist(id: string, name: string) {
+    try { this.setCollections(await renamePlaylist(id, name)); } catch { /* kept as it was */ }
+  }
+
+  async deletePlaylist(id: string) {
+    try { this.setCollections(await deletePlaylist(id)); } catch { /* kept as it was */ }
+  }
   album(id: string | undefined): Album | null { return id ? this.albums.get(id) ?? null : null; }
   get albumList(): Album[] { return this.library?.albums ?? []; }
 
@@ -87,6 +155,7 @@ export class Player {
       this.restored = true;
       await this.restore();
     }
+    if (!this.collectionsLoaded) await this.loadCollections();
   }
 
   private setLibrary(library: Library) {

@@ -43,6 +43,11 @@ export const CSS = `
 .wv-tile .wv-art { box-shadow: 0 8px 20px rgba(0, 0, 0, .45); }
 .wv-tile.wv-focused { background: rgba(255, 255, 255, .1); transform: scale(1.04); }
 .wv-tile.wv-focused .wv-art { box-shadow: 0 0 0 3px #fff, 0 10px 26px rgba(0, 0, 0, .55); }
+.wv-fav-art { background: linear-gradient(135deg, #ff5e7e, #fa2d48 55%, #b3123a); color: #fff; }
+.wv-new-art { background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .7);
+  border: 2px dashed rgba(255, 255, 255, .22); box-sizing: border-box; }
+.wv-pill.wv-off { opacity: .45; }
+.wv-pill.wv-more { width: 44px; height: 44px; padding: 0; border-radius: 22px; color: ${ACCENT}; font-size: 20px; }
 .wv-tile-title { font-size: 14px; font-weight: 600; margin-top: 9px; }
 .wv-tile-sub { font-size: 13px; margin-top: 2px; }
 
@@ -110,9 +115,10 @@ export const CSS = `
 .wv-volume .wv-bar { flex: 1; padding: 0; }
 .wv-volume.wv-focused .wv-bar-track { height: 10px; }
 .wv-volume.wv-focused .wv-bar-fill { background: #fff; }
-.wv-np-bottom { display: flex; justify-content: center; gap: 70px; margin-top: 12px; }
+.wv-np-bottom { display: flex; justify-content: center; gap: 44px; margin-top: 12px; }
 .wv-round { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   color: rgba(255, 255, 255, .72); transition: background .15s; }
+.wv-round.wv-heart { color: ${ACCENT}; }
 .wv-round.wv-on { background: rgba(255, 255, 255, .82); color: #1c1c1e; }
 .wv-round.wv-focused { box-shadow: 0 0 0 2px #fff; }
 .wv-np-right { flex: 1; max-width: 620px; min-width: 0; display: flex; flex-direction: column; }
@@ -132,7 +138,10 @@ export const CSS = `
 .wv-lyrics.wv-plain .wv-lyric { font-size: 24px; color: rgba(255, 255, 255, .85); margin-bottom: 4px; }
 .wv-lyrics-empty { margin: auto; text-align: center; max-width: 380px; }
 
-.wv-queue { flex: 1; overflow-y: auto; padding: 6px 4px 24px; }
+.wv-queue { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 4px 0; }
+.wv-queue-list { flex: 1; min-height: 0; overflow-y: auto; position: relative; padding-bottom: 40vh; }
+.wv-played { opacity: .5; transition: opacity .2s; }
+.wv-played:focus-within { opacity: .9; }
 .wv-modes { display: flex; gap: 10px; margin: 8px 0 18px; }
 .wv-mode { flex: 1; height: 38px; border-radius: 10px; background: rgba(255, 255, 255, .14); display: flex;
   align-items: center; justify-content: center; gap: 8px; color: #fff; font-size: 14px; font-weight: 600; }
