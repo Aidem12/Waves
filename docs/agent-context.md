@@ -60,3 +60,6 @@
   entre ambos sin llegar a la Biblioteca. Ahora abrir un álbum o playlist desde Reproduciendo cierra el
   reproductor (como Apple Music), una página ya abierta en la pila se reutiliza en vez de repetirse, y álbumes
   y playlists tienen arriba un botón "‹ <página anterior>" que hace lo mismo que B.
+- Después: el botón "‹ Biblioteca" entra deslizándose tras la página y su flecha se inclina al enfocarlo.
+  En álbumes y playlists, al bajar, la portada grande se encoge, baja un poco y se desvanece, y aparece arriba
+  una barra difuminada con la portada pequeña y el título (useCollapse: variables CSS por cuadro, sin re-render).

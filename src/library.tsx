@@ -1,5 +1,5 @@
 import { Focusable, Menu, MenuItem, showContextMenu } from "@decky/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   IoAdd, IoChevronBack, IoEllipsisHorizontal, IoHeart, IoMusicalNotes, IoPlay, IoPlayForward, IoRefresh, IoShuffle,
   IoSwapVertical,
@@ -251,6 +251,40 @@ function PlaylistArt({ id, size, eager = false }: { id: string; size: number; ea
   return <Art cover={first.cover} size={size} radius={size > 200 ? 12 : 10} eager={eager} />;
 }
 
+const COLLAPSE_PX = 260;     // scrolled this far, the big cover is fully shrunk
+const BAR_FROM_PX = 200;     // the small bar with the title starts to show here...
+const BAR_SPAN_PX = 90;      // ...and is fully shown this much further down
+
+/**
+ * Album and playlist pages react to scrolling: the big cover shrinks, sinks and fades as the page goes
+ * down, and a small blurred bar with the cover and title slides in at the top. The values are CSS
+ * variables on the page (updated once per frame), so the browser only repaints, nothing re-renders.
+ */
+function useCollapse(head: { current: HTMLDivElement | null }) {
+  useEffect(() => {
+    const node = head.current;
+    const host = node?.parentElement;
+    const scroller = node?.closest(".wv-scroll") as HTMLElement | null;
+    if (!node || !host || !scroller) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const top = scroller.scrollTop;
+      host.style.setProperty("--wv-collapse", Math.min(1, Math.max(0, top / COLLAPSE_PX)).toFixed(3));
+      host.style.setProperty("--wv-bar", Math.min(1, Math.max(0, (top - BAR_FROM_PX) / BAR_SPAN_PX)).toFixed(3));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    scroller.addEventListener("scroll", schedule, { passive: true });
+    return () => { scroller.removeEventListener("scroll", schedule); if (frame) cancelAnimationFrame(frame); };
+  }, []);
+}
+
+/** The small bar that appears at the top once the big cover has scrolled away (not focusable). */
+function CompactBar({ art, title }: { art: ReactNode; title: string }) {
+  return <div className="wv-compact"><div className="wv-compact-inner">{art}<span className="wv-ellipsis">{title}</span></div></div>;
+}
+
 /** The way back at the top of albums and playlists: "‹" and the name of the page it returns to. */
 function BackButton({ label, onBack }: { label: string; onBack: () => void }) {
   return <div className="wv-top wv-back-row">
@@ -264,6 +298,8 @@ export function PlaylistView({ id, openNow, openAlbum, back, backLabel }: {
 }) {
   const t = strings();
   const state = usePlayer();
+  const head = useRef<HTMLDivElement>(null);
+  useCollapse(head);
   const favorites = id === FAVORITES;
   const playlist = favorites ? null : state.playlist(id);
   if (!favorites && !playlist) return <div className="wv-note">{t.playlistEmpty}</div>;
@@ -272,8 +308,9 @@ export function PlaylistView({ id, openNow, openAlbum, back, backLabel }: {
   const minutes = Math.max(1, Math.round(tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0) / 60));
   const current = state.current;
   return <>
+    <CompactBar art={<PlaylistArt id={id} size={34} eager />} title={name} />
     <BackButton label={backLabel} onBack={back} />
-    <div className="wv-album-head wv-top">
+    <div ref={head} className="wv-album-head wv-top">
       <PlaylistArt id={id} size={240} eager />
       <div style={{ minWidth: 0, paddingBottom: 4 }}>
         <div className="wv-album-meta wv-sub">{t.playlist}</div>
@@ -310,14 +347,17 @@ export function AlbumView({ id, openNow, back, backLabel }: {
 }) {
   const t = strings();
   const state = usePlayer();
+  const head = useRef<HTMLDivElement>(null);
+  useCollapse(head);
   const album = state.album(id);
   if (!album) return <div className="wv-note">{state.loading ? t.scanning : t.failed}</div>;
   const artist = albumArtist(album);
   const minutes = Math.max(1, Math.round(album.duration / 60));
   const current = state.current;
   return <>
+    <CompactBar art={<Art cover={album.cover} size={34} radius={6} eager />} title={albumTitle(album)} />
     <BackButton label={backLabel} onBack={back} />
-    <div className="wv-album-head wv-top">
+    <div ref={head} className="wv-album-head wv-top">
       <Art cover={album.cover} size={240} radius={12} eager />
       <div style={{ minWidth: 0, paddingBottom: 4 }}>
         <div className="wv-album-title">{albumTitle(album)}</div>

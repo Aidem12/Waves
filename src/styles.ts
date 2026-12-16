@@ -83,6 +83,33 @@ export const CSS = `
 .wv-back { display: inline-flex; align-items: center; gap: 2px; max-width: 360px; height: 36px; padding: 0 12px 0 4px;
   border-radius: 10px; color: ${ACCENT}; font-size: 17px; font-weight: 600; transition: background .15s; }
 .wv-back.wv-focused { background: rgba(255, 255, 255, .1); }
+/* The back button comes in after the page, its chevron leading; focused, the chevron leans back. */
+@keyframes wv-back-in { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+@keyframes wv-chevron-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.wv-back-row { animation: wv-back-in .5s .12s cubic-bezier(.2, .8, .2, 1) backwards; }
+.wv-back svg { flex: none; animation: wv-chevron-in .55s .2s cubic-bezier(.3, 1.4, .5, 1) backwards;
+  transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+.wv-back span { transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.wv-back.wv-focused svg { transform: translateX(-5px); }
+.wv-back.wv-focused span { transform: translateX(-2px); }
+
+/* Album and playlist pages while scrolling (variables set by useCollapse). */
+.wv-album-head > :first-child { transform-origin: 0% 0%;
+  transform: translateY(calc(var(--wv-collapse, 0) * 56px)) scale(calc(1 - var(--wv-collapse, 0) * .42));
+  opacity: calc(1 - var(--wv-collapse, 0) * .75); will-change: transform, opacity; }
+.wv-album-head > :last-child { transform: translateY(calc(var(--wv-collapse, 0) * 34px));
+  opacity: calc(1 - var(--wv-collapse, 0) * .45); }
+.wv-compact { position: sticky; top: -18px; height: 0; z-index: 5; margin: 0 -40px; pointer-events: none; }
+.wv-compact-inner { position: absolute; left: 0; right: 0; top: 0; height: 54px; display: flex; align-items: center;
+  gap: 12px; padding: 0 40px; box-sizing: border-box; font-size: 17px; font-weight: 700;
+  background: rgba(22, 22, 24, .72); backdrop-filter: blur(26px) saturate(1.8);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .06), 0 8px 24px rgba(0, 0, 0, .3);
+  opacity: var(--wv-bar, 0); transform: translateY(calc((1 - var(--wv-bar, 0)) * -12px)); }
+.wv-compact-inner .wv-art { box-shadow: 0 4px 10px rgba(0, 0, 0, .4); }
+
+/* Quick Access links: the icon lifts when focused. */
+.wv-qam-link svg { transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+.wv-qam-link.wv-focused svg { transform: translateY(-2px) scale(1.15); }
 .wv-album-head { display: flex; gap: 28px; align-items: flex-end; margin: 6px 0 22px; }
 .wv-album-head .wv-art { box-shadow: 0 14px 34px rgba(0, 0, 0, .55); }
 .wv-album-title { font-size: 30px; font-weight: 800; letter-spacing: -.3px; line-height: 1.15; }
