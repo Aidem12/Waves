@@ -1,0 +1,13 @@
+{
+  "name": "Waves",
+  "author": "Aidem12",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": [
+      "music",
+      "media"
+    ],
+    "description": "Play the albums in your Music folder from Gaming Mode, with covers, lyrics and a queue."
+  }
+}
