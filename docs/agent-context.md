@@ -43,3 +43,6 @@
 - Después: elegir una línea de la letra desplazaba la página entera (scrollIntoView mueve también los
   contenedores con overflow oculto) y volvían las franjas arriba y abajo. Ahora solo se desplaza la caja de
   la letra, la página usa `overflow: clip` y un guardián devuelve a 0 cualquier desplazamiento de la página.
+- Después: cola como Apple Music (Historial arriba, al deslizar; A continuación al inicio; la canción en curso
+  no es una fila). Encabezado de Biblioteca en dos filas fijas: título y Actualizar; pestañas a la izquierda y
+  Ordenar solo en Álbumes, a la derecha. Actualizar ya no cambia de texto (gira el icono), nada se desplaza.

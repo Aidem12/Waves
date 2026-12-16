@@ -74,7 +74,7 @@ const en = {
   favoritesEmpty: "Songs you mark with ♥ show up here.",
   playlistEmpty: "Add songs with Y → Add to Playlist.",
   songCount: (count: number) => count === 1 ? "1 song" : `${count} songs`,
-  played: "Played",
+  played: "History",
 };
 
 export type Strings = typeof en;
@@ -150,7 +150,7 @@ const es: Strings = {
   favoritesEmpty: "Las canciones que marques con ♥ aparecen aquí.",
   playlistEmpty: "Añade canciones con Y → Añadir a una playlist.",
   songCount: (count) => count === 1 ? "1 canción" : `${count} canciones`,
-  played: "Reproducidas",
+  played: "Historial",
 };
 
 const translations = { en, es };

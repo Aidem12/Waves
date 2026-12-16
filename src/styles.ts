@@ -14,11 +14,15 @@ export const CSS = `
 .wv-dim { color: rgba(235, 235, 245, .38); }
 .wv-accent { color: ${ACCENT}; }
 
-.wv-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.wv-header { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+.wv-header-row { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.wv-header-row .wv-segments { margin-right: auto; }
 .wv-large-title { font-size: 34px; font-weight: 800; letter-spacing: -.4px; margin-right: auto; }
 .wv-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px;
   padding: 0 16px; border-radius: 18px; background: rgba(118, 118, 128, .24); color: #fff; font-size: 15px;
   font-weight: 600; white-space: nowrap; transition: background .15s, transform .15s; box-sizing: border-box; }
+.wv-spin { animation: wv-spin 1s linear infinite; }
+@keyframes wv-spin { to { transform: rotate(360deg); } }
 .wv-pill.wv-on { background: #fff; color: #000; }
 .wv-pill.wv-focused { box-shadow: 0 0 0 3px #fff; transform: scale(1.04); }
 .wv-pill.wv-red { color: ${ACCENT}; height: 44px; border-radius: 12px; min-width: 150px; font-size: 16px; }
@@ -140,6 +144,7 @@ export const CSS = `
 
 .wv-queue { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 4px 0; }
 .wv-queue-list { flex: 1; min-height: 0; overflow-y: auto; position: relative; padding-bottom: 40vh; }
+.wv-after-history { margin-top: 18px; }
 .wv-played { opacity: .5; transition: opacity .2s; }
 .wv-played:focus-within { opacity: .9; }
 .wv-modes { display: flex; gap: 10px; margin: 8px 0 18px; }

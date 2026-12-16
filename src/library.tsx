@@ -138,8 +138,13 @@ export function LibraryView({ tab, onTab, openAlbum, openPlaylist, openNow }: {
 
   return <>
     <div className="wv-header wv-top">
-      <div className="wv-large-title">{t.library}</div>
-      <Focusable style={{ display: "flex", gap: 10, alignItems: "center" }} flow-children="row">
+      <Focusable className="wv-header-row" flow-children="row">
+        <div className="wv-large-title">{t.library}</div>
+        <Button className="wv-pill" onActivate={() => { if (!state.loading) void state.refresh(true); }}
+          label={state.loading ? t.scanning : t.refresh}>
+          <IoRefresh className={state.loading ? "wv-spin" : ""} /> {t.refresh}</Button>
+      </Focusable>
+      <Focusable className="wv-header-row" flow-children="row">
         <div className="wv-segments">
           {(["albums", "songs", "playlists"] as Tab[]).map(item => <Button key={item}
             className={`wv-segment ${tab === item ? "wv-on" : ""}`} onActivate={() => onTab(item)}>
@@ -148,8 +153,6 @@ export function LibraryView({ tab, onTab, openAlbum, openPlaylist, openNow }: {
         {tab === "albums" && <Focusable noFocusRing className="wv-pill" focusClassName="wv-focused"
           onActivate={event => chooseSort(event?.target ?? undefined)}>
           <IoSwapVertical /> {t.sort[sort]}</Focusable>}
-        <Button className="wv-pill" onActivate={() => void state.refresh(true)}>
-          <IoRefresh /> {state.loading ? t.scanning : t.refresh}</Button>
       </Focusable>
     </div>
     {notice && <div className="wv-note">{notice}</div>}

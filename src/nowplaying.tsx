@@ -86,8 +86,8 @@ function LyricsPanel({ track }: { track: Track | null }) {
 }
 
 /**
- * The whole queue: the songs already played (dimmed), the one playing and what comes next. Songs no
- * longer vanish from the list once played; the list scrolls so the playing song is near the top.
+ * The queue as in Apple Music: Playing Next at the top of the list, and History (the songs already
+ * played, dimmed) above it, seen when scrolling up. The song playing is not a row: it is big on the left.
  */
 function QueuePanel({ openAlbum }: { openAlbum: (id: string) => void }) {
   const t = strings();
@@ -103,9 +103,9 @@ function QueuePanel({ openAlbum }: { openAlbum: (id: string) => void }) {
   const more = state.queue.length - start - upcoming.length;
   useEffect(() => {
     const box = list.current;
-    const anchor = box?.querySelector(".wv-now-anchor") as HTMLElement | null;
+    const anchor = box?.querySelector(".wv-next-anchor") as HTMLElement | null;
     if (!box || !anchor) return;
-    box.scrollTo?.({ top: Math.max(0, anchor.offsetTop - 6), behavior: scrolled.current ? "smooth" : "auto" });
+    box.scrollTo?.({ top: Math.max(0, anchor.offsetTop - 2), behavior: scrolled.current ? "smooth" : "auto" });
     scrolled.current = true;
   }, [state.index, current?.id]);
   const menu = (track: Track, index: number, target?: EventTarget) => trackMenu(track, {
@@ -125,11 +125,7 @@ function QueuePanel({ openAlbum }: { openAlbum: (id: string) => void }) {
           <SongRow track={track} cover current={false} playing={false} subtitle={trackArtist(track)}
             onActivate={() => state.jump(first + offset)} onOptions={target => menu(track, first + offset, target)} />
         </div>)}
-        {current && <div className="wv-queue-title wv-now-anchor">{t.nowPlaying}</div>}
-        {current && <SongRow key={`${state.index}-${current.id}`} track={current} cover current playing={state.playing}
-          subtitle={trackArtist(current)} onActivate={() => state.toggle()}
-          onOptions={target => menu(current, state.index, target)} />}
-        <div className="wv-queue-title" style={{ marginTop: 14 }}>{t.upNext}</div>
+        <div className={`wv-queue-title wv-next-anchor ${played.length ? "wv-after-history" : ""}`}>{t.upNext}</div>
         {album && <div className="wv-sub" style={{ fontSize: 13, marginBottom: 8 }}>{t.playingFrom(albumTitle(album))}</div>}
         {upcoming.map((track, offset) => <SongRow key={`${start + offset}-${track.id}`} track={track} cover
           current={false} playing={false} subtitle={trackArtist(track)}
