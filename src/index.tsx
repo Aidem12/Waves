@@ -8,7 +8,7 @@ import {
 } from "react-icons/io5";
 import { Options, getOptions, setOnlineLyrics, setVolumeToast } from "./api";
 import { formatTime, loadSteamLanguage, strings } from "./i18n";
-import { AlbumView, LibraryView, PlaylistView, Tab } from "./library";
+import { AlbumView, FAVORITES, LibraryView, PlaylistView, Tab } from "./library";
 import { NowPlaying } from "./nowplaying";
 import { player, usePlayer } from "./player";
 import { CSS } from "./styles";
@@ -21,6 +21,10 @@ const BUMPER_LEFT = 5;
 const BUMPER_RIGHT = 6;
 const TRIGGER_LEFT = 7;
 const TRIGGER_RIGHT = 8;
+
+function sameView(a: View, b: View): boolean {
+  return a.kind === b.kind && (!("id" in a) || ("id" in b && a.id === b.id));
+}
 
 type View = { kind: "library" } | { kind: "album"; id: string } | { kind: "playlist"; id: string } | { kind: "now" };
 
@@ -57,18 +61,30 @@ function WavesPage() {
   }, []);
   const view = stack[stack.length - 1];
   // Opening a page slides it in from the right; going back, from the left (or settles, from Now Playing).
-  const motion = useRef({ depth: stack.length, top: view.kind as string, name: "wv-fade" });
-  if (motion.current.depth !== stack.length) {
-    const forward = stack.length > motion.current.depth;
-    const name = forward ? "wv-from-right" : motion.current.top === "now" ? "wv-settle" : "wv-from-left";
-    motion.current = { depth: stack.length, top: view.kind, name };
+  const viewKey = "id" in view ? `${view.kind}-${view.id}` : view.kind;
+  const motion = useRef({ depth: stack.length, key: viewKey, top: view.kind as string, name: "wv-fade" });
+  if (motion.current.key !== viewKey) {
+    const returning = stack.length < motion.current.depth;
+    const name = !returning ? "wv-from-right" : motion.current.top === "now" ? "wv-settle" : "wv-from-left";
+    motion.current = { depth: stack.length, key: viewKey, top: view.kind, name };
   }
+  // The name of the page B goes back to, for the back button of albums and playlists.
+  const previous = stack[stack.length - 2];
+  let backLabel = t.library;
+  if (previous?.kind === "album") backLabel = albumTitle(player.album(previous.id)) || t.library;
+  else if (previous?.kind === "playlist") {
+    backLabel = previous.id === FAVORITES ? t.favorites : player.playlist(previous.id)?.name ?? t.library;
+  } else if (previous?.kind === "now") backLabel = t.nowPlaying;
   const setTab = (value: Tab) => { savedTab = value; setTabState(value); };
+  // Opening a page: an album or playlist opened from Now Playing closes the player (as in Apple Music),
+  // and a page already on the stack is gone back to instead of piled up again, so B (or the back button)
+  // always leads to the Library in a few steps.
   const push = (next: View) => setStack(current => {
-    const top = current[current.length - 1];
-    const same = top.kind === next.kind && (!("id" in top) || ("id" in next && top.id === next.id));
-    if (same) return current;
-    return [...current, next];
+    let base = next.kind === "now" ? current : current.filter(item => item.kind !== "now");
+    const at = base.findIndex(item => sameView(item, next));
+    if (at >= 0) return base.slice(0, at + 1);
+    if (!base.length || base[0].kind !== "library") base = [{ kind: "library" }, ...base];
+    return [...base, next];
   });
   const back = () => {
     if (stack.length > 1) setStack(current => current.slice(0, -1));
@@ -99,9 +115,10 @@ function WavesPage() {
       if ((event.target as HTMLElement | null)?.closest?.(".wv-top")) scroller.current?.scrollTo?.({ top: 0, behavior: "smooth" });
     };
     body = <div ref={scroller} className="wv-scroll" onFocus={toTop}>
-      <div key={"id" in view ? `${view.kind}-${view.id}` : "library"} className={motion.current.name}>
-        {view.kind === "album" ? <AlbumView id={view.id} openNow={openNow} />
-          : view.kind === "playlist" ? <PlaylistView id={view.id} openNow={openNow} openAlbum={openAlbum} close={back} />
+      <div key={viewKey} className={motion.current.name}>
+        {view.kind === "album" ? <AlbumView id={view.id} openNow={openNow} back={back} backLabel={backLabel} />
+          : view.kind === "playlist"
+            ? <PlaylistView id={view.id} openNow={openNow} openAlbum={openAlbum} back={back} backLabel={backLabel} />
           : <LibraryView tab={tab} onTab={setTab} openAlbum={openAlbum} openPlaylist={openPlaylist} openNow={openNow} />}
       </div>
     </div>;

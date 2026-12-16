@@ -42,7 +42,7 @@ Open the Library (or choose Refresh) to see new albums: only new or changed file
   (turn it off with **Show the song when changing the volume**).
 - **Library:** albums (by recently added, title or artist), all songs, or playlists. **Y** opens Play Next,
   Add to Queue, Add to Favorites and Add to Playlist.
-- **Album:** Play, Shuffle, or start from any song.
+- **Album:** Play, Shuffle, or start from any song. The "‹" button at the top (or B) goes back.
 - **Playlists:** Favorites (songs marked with ♥, also from Now Playing) and your own playlists. Make one
   from the Playlists tab or from Y → Add to Playlist; Y on a playlist renames or deletes it. They are
   kept in Waves' settings, never in the Music folder.

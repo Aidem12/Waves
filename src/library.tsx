@@ -1,7 +1,7 @@
 import { Focusable, Menu, MenuItem, showContextMenu } from "@decky/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  IoAdd, IoEllipsisHorizontal, IoHeart, IoMusicalNotes, IoPlay, IoPlayForward, IoRefresh, IoShuffle,
+  IoAdd, IoChevronBack, IoEllipsisHorizontal, IoHeart, IoMusicalNotes, IoPlay, IoPlayForward, IoRefresh, IoShuffle,
   IoSwapVertical,
 } from "react-icons/io5";
 import { Album, Track } from "./api";
@@ -251,8 +251,16 @@ function PlaylistArt({ id, size, eager = false }: { id: string; size: number; ea
   return <Art cover={first.cover} size={size} radius={size > 200 ? 12 : 10} eager={eager} />;
 }
 
-export function PlaylistView({ id, openNow, openAlbum, close }: {
-  id: string; openNow: () => void; openAlbum: (id: string) => void; close: () => void;
+/** The way back at the top of albums and playlists: "‹" and the name of the page it returns to. */
+function BackButton({ label, onBack }: { label: string; onBack: () => void }) {
+  return <div className="wv-top wv-back-row">
+    <Button className="wv-back" onActivate={onBack} label={label}>
+      <IoChevronBack size={22} /><span className="wv-ellipsis">{label}</span></Button>
+  </div>;
+}
+
+export function PlaylistView({ id, openNow, openAlbum, back, backLabel }: {
+  id: string; openNow: () => void; openAlbum: (id: string) => void; back: () => void; backLabel: string;
 }) {
   const t = strings();
   const state = usePlayer();
@@ -264,6 +272,7 @@ export function PlaylistView({ id, openNow, openAlbum, close }: {
   const minutes = Math.max(1, Math.round(tracks.reduce((sum, track) => sum + (track.duration ?? 0), 0) / 60));
   const current = state.current;
   return <>
+    <BackButton label={backLabel} onBack={back} />
     <div className="wv-album-head wv-top">
       <PlaylistArt id={id} size={240} eager />
       <div style={{ minWidth: 0, paddingBottom: 4 }}>
@@ -276,7 +285,7 @@ export function PlaylistView({ id, openNow, openAlbum, close }: {
           <Button className={`wv-pill wv-red ${tracks.length ? "" : "wv-off"}`}
             onActivate={() => { if (tracks.length) state.shuffleAll(tracks); }}><IoShuffle /> {t.shuffle}</Button>
           {!favorites && <Focusable noFocusRing className="wv-pill wv-more" focusClassName="wv-focused"
-            onActivate={event => playlistMenu(id, event?.target ?? undefined, close)}>
+            onActivate={event => playlistMenu(id, event?.target ?? undefined, back)}>
             <IoEllipsisHorizontal /></Focusable>}
         </Focusable>
       </div>
@@ -296,7 +305,9 @@ export function PlaylistView({ id, openNow, openAlbum, close }: {
   </>;
 }
 
-export function AlbumView({ id, openNow }: { id: string; openNow: () => void }) {
+export function AlbumView({ id, openNow, back, backLabel }: {
+  id: string; openNow: () => void; back: () => void; backLabel: string;
+}) {
   const t = strings();
   const state = usePlayer();
   const album = state.album(id);
@@ -305,6 +316,7 @@ export function AlbumView({ id, openNow }: { id: string; openNow: () => void }) 
   const minutes = Math.max(1, Math.round(album.duration / 60));
   const current = state.current;
   return <>
+    <BackButton label={backLabel} onBack={back} />
     <div className="wv-album-head wv-top">
       <Art cover={album.cover} size={240} radius={12} eager />
       <div style={{ minWidth: 0, paddingBottom: 4 }}>

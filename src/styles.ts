@@ -79,6 +79,10 @@ export const CSS = `
 .wv-eq.wv-paused i { animation-play-state: paused; }
 @keyframes wv-eq { 0%, 100% { height: 25%; } 50% { height: 100%; } }
 
+.wv-back-row { margin: -6px 0 4px -8px; }
+.wv-back { display: inline-flex; align-items: center; gap: 2px; max-width: 360px; height: 36px; padding: 0 12px 0 4px;
+  border-radius: 10px; color: ${ACCENT}; font-size: 17px; font-weight: 600; transition: background .15s; }
+.wv-back.wv-focused { background: rgba(255, 255, 255, .1); }
 .wv-album-head { display: flex; gap: 28px; align-items: flex-end; margin: 6px 0 22px; }
 .wv-album-head .wv-art { box-shadow: 0 14px 34px rgba(0, 0, 0, .55); }
 .wv-album-title { font-size: 30px; font-weight: 800; letter-spacing: -.3px; line-height: 1.15; }

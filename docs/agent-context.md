@@ -56,3 +56,7 @@
   atenuadas. Las filas se identifican por posición, así que al cambiar de canción el resaltado se mueve y la
   lista se desliza en lugar de reconstruirse. Aleatorio/Repetir solo con iconos. Al cambiar de canción la
   portada da un pequeño rebote; una canción que pasa a sonar en una lista destella una vez.
+- Después: desde Reproduciendo, el botón de álbum apilaba la página sobre el reproductor y B iba y venía
+  entre ambos sin llegar a la Biblioteca. Ahora abrir un álbum o playlist desde Reproduciendo cierra el
+  reproductor (como Apple Music), una página ya abierta en la pila se reutiliza en vez de repetirse, y álbumes
+  y playlists tienen arriba un botón "‹ <página anterior>" que hace lo mismo que B.
