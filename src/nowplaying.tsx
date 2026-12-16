@@ -18,17 +18,30 @@ const QUEUE_GLIDE_MS = 560;   // a little longer than the card's grow/shrink tra
 // The panel chosen last stays chosen while Steam runs.
 let savedPanel: Panel | undefined;
 
+const LYRICS_KEPT = 40;
+const lyricsSeen = new Map<string, Lyrics>();
+
 function LyricsPanel({ track }: { track: Track | null }) {
   const t = strings();
   const state = usePlayer(true);
-  const [lyrics, setLyrics] = useState<Lyrics | null>(null);
-  const box = useRef<HTMLDivElement>(null);
   const id = track?.id;
+  // Lyrics seen in this session show at once when coming back to them (no "Looking for the lyrics…").
+  const [lyrics, setLyrics] = useState<Lyrics | null>(() => (id && lyricsSeen.get(id)) || null);
+  const box = useRef<HTMLDivElement>(null);
+  const placedFor = useRef<Lyrics | null>(null);
   useEffect(() => {
     let alive = true;
-    setLyrics(null);
-    if (id) {
-      getLyrics(id).then(value => { if (alive) setLyrics(value ?? { synced: false, lines: [] }); })
+    const known = id ? lyricsSeen.get(id) : undefined;
+    setLyrics(known ?? null);
+    if (id && !known) {
+      const keep = (value: Lyrics) => {
+        if (!value.error) {
+          lyricsSeen.set(id, value);
+          if (lyricsSeen.size > LYRICS_KEPT) lyricsSeen.delete(lyricsSeen.keys().next().value as string);
+        }
+        if (alive) setLyrics(value);
+      };
+      getLyrics(id).then(value => keep(value ?? { synced: false, lines: [] }))
         .catch(() => { if (alive) setLyrics({ synced: false, lines: [] }); });
     }
     return () => { alive = false; };
@@ -40,22 +53,27 @@ function LyricsPanel({ track }: { track: Track | null }) {
       if ((lines[index].time ?? 0) <= state.position + .3) active = index; else break;
     }
   }
-  // Every new line brings the view back to it, also after moving up or down through the lyrics:
-  // the focus moves with it, so the next press starts from the line being sung.
-  useEffect(() => {
-    if (active < 0) return;
-    const node = box.current?.querySelector(`[data-line="${active}"]`) as HTMLElement | null;
-    if (!node) return;
-    const focused = typeof document !== "undefined" ? document.activeElement : null;
-    if (focused && focused !== node && box.current?.contains(focused)) node.focus?.({ preventScroll: true });
-    // Only the lyrics box scrolls: scrollIntoView also moved the whole page (cut at the top and bottom).
+  // The lyrics always show the line being sung. When they appear (opening the panel, coming back from the
+  // queue or another page), they are placed on it at once; before, they started at the top and waited for
+  // the next line. After that, every new line glides the view back to it, also after moving up or down
+  // through the lyrics, and the focus moves with it so the next press starts from the line being sung.
+  // Only the lyrics box scrolls: scrollIntoView also moved the whole page (cut at the top and bottom).
+  useLayoutEffect(() => {
     const lyricsBox = box.current;
-    if (lyricsBox) {
-      const top = node.offsetTop - lyricsBox.clientHeight / 2 + node.offsetHeight / 2;
-      lyricsBox.scrollTo?.({ top: Math.max(0, top), behavior: "smooth" });
+    if (!lyricsBox || !lyrics) return;
+    const first = placedFor.current !== lyrics;
+    placedFor.current = lyrics;
+    const node = active >= 0 ? lyricsBox.querySelector(`[data-line="${active}"]`) as HTMLElement | null : null;
+    if (!node) {
+      if (first) lyricsBox.scrollTop = 0;
+      return;
     }
-  }, [active]);
-  useEffect(() => { box.current?.scrollTo?.({ top: 0 }); }, [id, lyrics]);
+    const focused = typeof document !== "undefined" ? document.activeElement : null;
+    if (focused && focused !== node && lyricsBox.contains(focused)) node.focus?.({ preventScroll: true });
+    const top = Math.max(0, node.offsetTop - lyricsBox.clientHeight / 2 + node.offsetHeight / 2);
+    if (first) lyricsBox.scrollTop = top;
+    else lyricsBox.scrollTo?.({ top, behavior: "smooth" });
+  }, [active, lyrics]);
 
   if (!lyrics) {
     return <div className="wv-lyrics-empty wv-fade">
@@ -75,7 +93,9 @@ function LyricsPanel({ track }: { track: Track | null }) {
     <Focusable flow-children="column">
       {lines.map((line, index) => {
         if (!lyrics.synced && !line.text) return <div key={index} style={{ height: 22 }} />;
+        // Moving into the lyrics lands on the line being sung, not on the first one.
         return <Focusable key={index} data-line={index} noFocusRing focusClassName="wv-focused"
+          preferredFocus={index === Math.max(0, active)}
           className={`wv-lyric ${index === active ? "wv-active" : ""} ${index < active ? "wv-past" : ""}`}
           onActivate={() => { if (line.time != null) state.seek(line.time); }}>
           {line.text || "• • •"}
