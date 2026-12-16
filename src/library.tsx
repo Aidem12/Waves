@@ -71,16 +71,18 @@ function AlbumGrid({ albums, openAlbum }: { albums: Album[]; openAlbum: (id: str
   </div>;
 }
 
-export function SongRow({ track, current, playing, onActivate, onOptions, cover, number, subtitle, enter }: {
+export function SongRow({ track, current, playing, onActivate, onOptions, cover, number, subtitle, enter, big }: {
   track: Track; current: boolean; playing: boolean; onActivate: () => void; onOptions: (target?: EventTarget) => void;
   cover?: boolean; number?: number | null; subtitle?: string | null;
   /** Position in the list: the row slides in after the ones above it. */
   enter?: number;
+  /** The song playing in the queue: a bigger card. */
+  big?: boolean;
 }) {
-  const row = <Button className={`wv-row ${current ? "wv-current" : ""}`} onActivate={onActivate}
+  const row = <Button className={`wv-row ${current ? "wv-current" : ""} ${big ? "wv-big" : ""}`} onActivate={onActivate}
     onOptions={event => onOptions(event.target ?? undefined)}>
     {cover
-      ? <div style={{ position: "relative" }}><Art cover={track.cover} size={42} radius={6} />
+      ? <div style={{ position: "relative" }}><Art cover={track.cover} size={big ? 58 : 42} radius={big ? 9 : 6} />
         {current && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center",
           justifyContent: "center", background: "rgba(0,0,0,.45)", borderRadius: 6 }}><Equalizer playing={playing} /></div>}
       </div>

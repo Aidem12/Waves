@@ -86,8 +86,9 @@ function LyricsPanel({ track }: { track: Track | null }) {
 }
 
 /**
- * The queue as in Apple Music: Playing Next at the top of the list, and History (the songs already
- * played, dimmed) above it, seen when scrolling up. The song playing is not a row: it is big on the left.
+ * The queue as one list, with few words: the songs already played (dimmed) above, the song playing as a
+ * bigger card with the equalizer, and what comes next below. Rows keep their place (keyed by position),
+ * so changing songs moves the highlight and glides the list instead of rebuilding it.
  */
 function QueuePanel({ openAlbum }: { openAlbum: (id: string) => void }) {
   const t = strings();
@@ -95,17 +96,14 @@ function QueuePanel({ openAlbum }: { openAlbum: (id: string) => void }) {
   const list = useRef<HTMLDivElement>(null);
   const scrolled = useRef(false);
   const current = state.current;
-  const album = state.album(current?.album);
   const first = Math.max(0, state.index - HISTORY_SHOWN);
-  const played = state.index > 0 ? state.queue.slice(first, state.index) : [];
-  const start = state.index + 1;
-  const upcoming = state.queue.slice(start, start + QUEUE_SHOWN);
-  const more = state.queue.length - start - upcoming.length;
+  const end = Math.min(state.queue.length, state.index + 1 + QUEUE_SHOWN);
+  const rows = state.queue.slice(first, end);
   useEffect(() => {
     const box = list.current;
-    const anchor = box?.querySelector(".wv-next-anchor") as HTMLElement | null;
+    const anchor = box?.querySelector(".wv-now-row") as HTMLElement | null;
     if (!box || !anchor) return;
-    box.scrollTo?.({ top: Math.max(0, anchor.offsetTop - 2), behavior: scrolled.current ? "smooth" : "auto" });
+    box.scrollTo?.({ top: Math.max(0, anchor.offsetTop - 10), behavior: scrolled.current ? "smooth" : "auto" });
     scrolled.current = true;
   }, [state.index, current?.id]);
   const menu = (track: Track, index: number, target?: EventTarget) => trackMenu(track, {
@@ -113,26 +111,25 @@ function QueuePanel({ openAlbum }: { openAlbum: (id: string) => void }) {
   });
   return <Focusable className="wv-queue" flow-children="column">
     <Focusable className="wv-modes" flow-children="row">
-      <Button className={`wv-mode ${state.shuffle ? "wv-on" : ""}`} onActivate={() => state.toggleShuffle()}>
-        <IoShuffle size={18} /> {t.shuffle}</Button>
-      <Button className={`wv-mode ${state.repeat !== "off" ? "wv-on" : ""}`} onActivate={() => state.cycleRepeat()}>
-        {state.repeat === "one" ? <MdRepeatOne size={18} /> : <MdRepeat size={18} />} {t.repeat[state.repeat]}</Button>
+      <Button className={`wv-mode ${state.shuffle ? "wv-on" : ""}`} onActivate={() => state.toggleShuffle()} label={t.shuffle}>
+        <IoShuffle size={20} /></Button>
+      <Button className={`wv-mode ${state.repeat !== "off" ? "wv-on" : ""}`} onActivate={() => state.cycleRepeat()}
+        label={t.repeat[state.repeat]}>
+        <span key={state.repeat} className="wv-swap">
+          {state.repeat === "one" ? <MdRepeatOne size={20} /> : <MdRepeat size={20} />}</span></Button>
     </Focusable>
     <div ref={list} className="wv-queue-list">
       <Focusable className="wv-list" flow-children="column">
-        {played.length > 0 && <div className="wv-queue-title wv-dim">{t.played}</div>}
-        {played.map((track, offset) => <div key={`${first + offset}-${track.id}`} className="wv-played">
-          <SongRow track={track} cover current={false} playing={false} subtitle={trackArtist(track)}
-            onActivate={() => state.jump(first + offset)} onOptions={target => menu(track, first + offset, target)} />
-        </div>)}
-        <div className={`wv-queue-title wv-next-anchor ${played.length ? "wv-after-history" : ""}`}>{t.upNext}</div>
-        {album && <div className="wv-sub" style={{ fontSize: 13, marginBottom: 8 }}>{t.playingFrom(albumTitle(album))}</div>}
-        {upcoming.map((track, offset) => <SongRow key={`${start + offset}-${track.id}`} track={track} cover enter={offset}
-          current={false} playing={false} subtitle={trackArtist(track)}
-          onActivate={() => state.jump(start + offset)} onOptions={target => menu(track, start + offset, target)} />)}
-        {!upcoming.length && <div className="wv-sub" style={{ padding: "8px 2px" }}>
-          {state.repeat === "all" ? t.repeat.all : t.queueEmpty}</div>}
-        {more > 0 && <div className="wv-dim" style={{ padding: "10px 14px" }}>+{more}</div>}
+        {rows.map((track, offset) => {
+          const index = first + offset;
+          const now = index === state.index;
+          return <div key={`${index}-${track.id}`} className={now ? "wv-now-row" : index < state.index ? "wv-played" : "wv-next"}>
+            <SongRow track={track} cover big={now} current={now} playing={now && state.playing}
+              subtitle={trackArtist(track)} enter={Math.max(0, index - state.index)}
+              onActivate={() => { if (now) state.toggle(); else state.jump(index); }}
+              onOptions={target => menu(track, index, target)} />
+          </div>;
+        })}
       </Focusable>
     </div>
   </Focusable>;
@@ -181,6 +178,15 @@ export function NowPlaying({ openAlbum }: { openAlbum: (id: string) => void }) {
   const setPanel = (value: Panel) => { const next = panel === value ? null : value; savedPanel = next; setPanelState(next); };
   const page = useRef<HTMLDivElement>(null);
   const favorite = state.isFavorite(track?.id);
+  const [bump, setBump] = useState(false);
+  const shownId = useRef(track?.id);
+  useEffect(() => {
+    if (shownId.current === track?.id) return;
+    shownId.current = track?.id;
+    setBump(true);
+    const timer = setTimeout(() => setBump(false), 600);
+    return () => clearTimeout(timer);
+  }, [track?.id]);
   const coverSize = useCoverFit(page);
   const length = state.duration || track?.duration || 0;
   const progress = length ? Math.min(100, state.position * 100 / length) : 0;
@@ -189,7 +195,7 @@ export function NowPlaying({ openAlbum }: { openAlbum: (id: string) => void }) {
     <div ref={page} className="wv-np">
       <Focusable className="wv-np-left" flow-children="column">
         <Art cover={track?.cover ?? album?.cover} size={coverSize} radius={12} eager
-          className={`wv-np-cover ${state.playing ? "" : "wv-paused"}`} />
+          className={`wv-np-cover ${state.playing ? "" : "wv-paused"} ${bump ? "wv-bump" : ""}`} />
         <Button className="wv-row" onActivate={() => { if (album) openAlbum(album.id); }} label={t.goToAlbum}>
           <div key={track?.id ?? "none"} className="wv-fade" style={{ minWidth: 0, flex: 1, marginTop: -14 }}>
             <div className="wv-np-title wv-ellipsis">{track?.title ?? t.notPlaying}</div>

@@ -141,6 +141,8 @@ export const CSS = `
 @keyframes wv-press { 0% { scale: 1; } 35% { scale: .94; } 100% { scale: 1; } }
 @keyframes wv-pop { 0% { scale: .4; opacity: .2; } 55% { scale: 1.35; opacity: 1; } 100% { scale: 1; } }
 @keyframes wv-swap { from { scale: .5; opacity: 0; rotate: -30deg; } to { scale: 1; opacity: 1; rotate: 0deg; } }
+@keyframes wv-glow { 0% { background: rgba(250, 45, 72, .32); } 100% { background: transparent; } }
+@keyframes wv-bump { 0% { scale: 1; } 35% { scale: .93; } 100% { scale: 1; } }
 @keyframes wv-busy { 50% { background: rgba(118, 118, 128, .45); } }
 .wv-enter { animation: wv-rise .45s cubic-bezier(.2, .8, .2, 1) backwards; }
 .wv-from-right { animation: wv-from-right .42s cubic-bezier(.2, .8, .2, 1) both; }
@@ -156,6 +158,10 @@ export const CSS = `
 .wv-sheet .wv-np-left > :nth-child(6) { animation-delay: .3s; }
 .wv-album-head > :first-child { animation: wv-cover-in .55s cubic-bezier(.2, .9, .3, 1.15) backwards; }
 .wv-album-head > :last-child { animation: wv-rise .5s .1s cubic-bezier(.2, .8, .2, 1) backwards; }
+.wv-row.wv-current:not(.wv-big) { animation: wv-glow 1.1s ease-out; }
+.wv-np-cover.wv-bump { animation: wv-bump .55s cubic-bezier(.3, .7, .3, 1.3); }
+.wv-sheet .wv-np-cover.wv-bump { animation: wv-cover-in .65s .05s cubic-bezier(.2, .9, .3, 1.15) backwards,
+  wv-bump .55s cubic-bezier(.3, .7, .3, 1.3); }
 .wv-pressed { animation: wv-press .34s cubic-bezier(.3, .7, .4, 1); }
 .wv-swap, .wv-pop { display: inline-flex; }
 .wv-swap { animation: wv-swap .32s cubic-bezier(.2, .9, .3, 1.25) both; }
@@ -179,11 +185,18 @@ export const CSS = `
 
 .wv-queue { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 4px 0; }
 .wv-queue-list { flex: 1; min-height: 0; overflow-y: auto; position: relative; padding-bottom: 40vh; }
-.wv-after-history { margin-top: 18px; }
-.wv-played { opacity: .5; transition: opacity .2s; }
+.wv-played, .wv-next, .wv-now-row { transition: opacity .45s ease, margin .45s cubic-bezier(.2, .8, .2, 1); }
+.wv-played { opacity: .42; }
 .wv-played:focus-within { opacity: .9; }
+.wv-now-row { margin: 6px 0; }
+.wv-queue-list .wv-art { transition: width .45s cubic-bezier(.2, .8, .2, 1), height .45s cubic-bezier(.2, .8, .2, 1),
+  border-radius .45s; }
+.wv-row { transition: background .35s, min-height .45s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
+.wv-row.wv-big { min-height: 74px; background: rgba(255, 255, 255, .14); box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
+.wv-row.wv-big .wv-row-title { font-size: 17px; font-weight: 700; color: #fff; }
+.wv-row.wv-big.wv-focused { background: rgba(255, 255, 255, .22); }
 .wv-modes { display: flex; gap: 10px; margin: 8px 0 18px; }
-.wv-mode { flex: 1; height: 38px; border-radius: 10px; background: rgba(255, 255, 255, .14); display: flex;
+.wv-mode { flex: 1; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, .14); display: flex;
   align-items: center; justify-content: center; gap: 8px; color: #fff; font-size: 14px; font-weight: 600; }
 .wv-mode.wv-on { background: rgba(255, 255, 255, .85); color: #1c1c1e; }
 .wv-mode.wv-focused { box-shadow: 0 0 0 2px #fff; }

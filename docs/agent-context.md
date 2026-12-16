@@ -51,3 +51,8 @@
   volver; Reproduciendo sube como una hoja con la portada y los controles escalonados; filas y portadas que
   entran una tras otra; cada botón se encoge un instante al pulsarlo; play/pausa y el corazón cambian con un
   giro o rebote; Actualizar gira el icono y pulsa mientras busca.
+- Después (pedido del dueño: menos palabras, que el movimiento hable): la cola es una sola lista sin
+  títulos; la canción en curso sigue en ella como tarjeta más grande con ecualizador, las reproducidas arriba
+  atenuadas. Las filas se identifican por posición, así que al cambiar de canción el resaltado se mueve y la
+  lista se desliza en lugar de reconstruirse. Aleatorio/Repetir solo con iconos. Al cambiar de canción la
+  portada da un pequeño rebote; una canción que pasa a sonar en una lista destella una vez.

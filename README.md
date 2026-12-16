@@ -47,8 +47,8 @@ Open the Library (or choose Refresh) to see new albums: only new or changed file
   from the Playlists tab or from Y → Add to Playlist; Y on a playlist renames or deletes it. They are
   kept in Waves' settings, never in the Music folder.
 - **Now Playing:** big cover on a blurred background, progress, controls and volume, with lyrics or the
-  queue (shuffle and repeat) beside it. The queue starts at Playing Next, with History (the songs already played) above it, as in
-  Apple Music.
+  queue (shuffle and repeat) beside it. The queue is one list without titles: played songs dimmed above, the song playing as a bigger card, and
+  what comes next below.
 - **Controls on the pages:** **X** play/pause, **L1/R1** previous/next song, **L2/R2** back/forward
   10 seconds, **B** back. On the progress and volume bars, left/right changes them.
 

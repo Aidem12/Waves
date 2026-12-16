@@ -31,8 +31,6 @@ const en = {
     `${songs === 1 ? "1 song" : `${songs} songs`}, ${minutes === 1 ? "1 minute" : `${minutes} minutes`}`,
   lyrics: "Lyrics",
   queue: "Queue",
-  upNext: "Up Next",
-  playingFrom: (album: string) => `Playing from ${album}`,
   noLyrics: "No lyrics",
   findingLyrics: "Looking for the lyrics…",
   instrumental: "Instrumental",
@@ -43,7 +41,6 @@ const en = {
   volumeToastHint: "With the volume buttons, a notice shows the song that is playing.",
   onlineLyricsHint: "LRCLIB, for songs without lyrics. Only the title, artist, album and length are sent.",
   lyricsHint: "Nothing found online either. An .lrc file with the same name as the song, next to it, also works.",
-  queueEmpty: "Nothing else in the queue.",
   remove: "Remove from Queue",
   repeat: { off: "Repeat off", all: "Repeat all", one: "Repeat one" } as Record<Repeat, string>,
   volume: "Volume",
@@ -74,7 +71,6 @@ const en = {
   favoritesEmpty: "Songs you mark with ♥ show up here.",
   playlistEmpty: "Add songs with Y → Add to Playlist.",
   songCount: (count: number) => count === 1 ? "1 song" : `${count} songs`,
-  played: "History",
 };
 
 export type Strings = typeof en;
@@ -107,8 +103,6 @@ const es: Strings = {
     `${songs === 1 ? "1 canción" : `${songs} canciones`}, ${minutes === 1 ? "1 minuto" : `${minutes} minutos`}`,
   lyrics: "Letra",
   queue: "Cola",
-  upNext: "A continuación",
-  playingFrom: (album) => `Reproduciendo de ${album}`,
   noLyrics: "Sin letra",
   findingLyrics: "Buscando la letra…",
   instrumental: "Instrumental",
@@ -119,7 +113,6 @@ const es: Strings = {
   volumeToastHint: "Con los botones de volumen aparece un aviso con la canción que suena.",
   onlineLyricsHint: "LRCLIB, para canciones sin letra. Solo se envía el título, artista, álbum y duración.",
   lyricsHint: "Tampoco se encontró en internet. También sirve un archivo .lrc con el mismo nombre junto a la canción.",
-  queueEmpty: "No hay más canciones en la cola.",
   remove: "Quitar de la cola",
   repeat: { off: "Repetir: no", all: "Repetir todo", one: "Repetir una" },
   volume: "Volumen",
@@ -150,7 +143,6 @@ const es: Strings = {
   favoritesEmpty: "Las canciones que marques con ♥ aparecen aquí.",
   playlistEmpty: "Añade canciones con Y → Añadir a una playlist.",
   songCount: (count) => count === 1 ? "1 canción" : `${count} canciones`,
-  played: "Historial",
 };
 
 const translations = { en, es };
