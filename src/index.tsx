@@ -298,6 +298,25 @@ function watchWake(): () => void {
   };
 }
 
+/** What is playing, for other plugins in the same Steam window (Glass shows it in the top bar). Read only,
+ * plus play/pause: no ids, paths or the library leave Waves. */
+function shareNowPlaying(): () => void {
+  const target = globalThis as unknown as { WavesNowPlaying?: unknown };
+  target.WavesNowPlaying = {
+    version: 1,
+    current: () => {
+      const track = player.current;
+      if (!track) return null;
+      const album = player.album(track.album);
+      return { title: track.title, artist: trackArtist(track), cover: player.coverUrl(track.cover ?? album?.cover),
+        playing: player.playing };
+    },
+    toggle: () => player.toggle(),
+    subscribe: (listener: () => void) => player.subscribe(listener),
+  };
+  return () => { delete target.WavesNowPlaying; };
+}
+
 export default definePlugin(() => {
   void loadSteamLanguage();
   routerHook.addRoute(ROUTE, WavesPage, { exact: true });
@@ -305,6 +324,7 @@ export default definePlugin(() => {
   getOptions().then(value => { if (value) volumeToast = value.volume_toast; }).catch(() => undefined);
   const stopVolume = watchVolume();
   const stopWake = watchWake();
+  const stopSharing = shareNowPlaying();
   return {
     name: "Waves",
     titleView: <div className={staticClasses.Title}>Waves</div>,
@@ -313,6 +333,7 @@ export default definePlugin(() => {
     onDismount() {
       stopVolume();
       stopWake();
+      stopSharing();
       player.destroy();
       routerHook.removeRoute(ROUTE);
     },

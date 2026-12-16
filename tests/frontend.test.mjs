@@ -39,7 +39,11 @@ test("adds the page and removes it again", async () => {
   assert.deepEqual(calls[0], ["get_library", false]);
   // Waking from sleep is watched while the plugin is loaded, and no longer after.
   assert.equal(wake.registered, 1);
+  // What is playing is shared with other plugins (nothing yet), and taken back on unload.
+  assert.equal(globalThis.WavesNowPlaying.version, 1);
+  assert.equal(globalThis.WavesNowPlaying.current(), null);
   plugin.onDismount();
+  assert.equal(globalThis.WavesNowPlaying, undefined);
   assert.equal(routes.size, 0);
   assert.equal(wake.unregistered, 1);
 });

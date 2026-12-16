@@ -74,3 +74,5 @@
   desliza si no se ve o el salto es largo. Una letra fallida sin conexión se busca de nuevo al volver. Si el
   audio de una canción ya empezada falla (conexión caída al suspender), se recarga una vez en el mismo
   segundo en vez de saltarla; solo sigue sonando si sonaba. Suspender pausa (lo hace Steam) y no se reanuda solo.
+- 0.3.2: `window.WavesNowPlaying` (version 1) comparte con otros plugins (Glass) la canción actual:
+  título, artista, portada y si suena; más `toggle()` y `subscribe()`. Se quita al descargar el plugin.
