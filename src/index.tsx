@@ -39,6 +39,22 @@ function WavesPage() {
   const [stack, setStack] = useState<View[]>(startStack);
   const [tab, setTabState] = useState<Tab>(savedTab);
   const scroller = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  // The page itself never scrolls: when Steam or the browser scrolls a focused item into view, the hidden
+  // overflow of the page could still move, leaving it shifted (cut under Steam's bar, a strip below).
+  useEffect(() => {
+    const node = root.current;
+    if (!node) return;
+    const pin = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target === node || target.classList?.contains("wv-np")) && (target.scrollTop || target.scrollLeft)) {
+        target.scrollTop = 0;
+        target.scrollLeft = 0;
+      }
+    };
+    node.addEventListener("scroll", pin, true);
+    return () => node.removeEventListener("scroll", pin, true);
+  }, []);
   const view = stack[stack.length - 1];
   const setTab = (value: Tab) => { savedTab = value; setTabState(value); };
   const push = (next: View) => setStack(current => {
@@ -83,7 +99,7 @@ function WavesPage() {
       </div>
     </div>;
   }
-  return <div className="wv-root">
+  return <div ref={root} className="wv-root">
     <style>{CSS}</style>
     <Focusable style={{ height: "100%" }} onButtonDown={buttons}
       onCancelButton={event => { event.stopPropagation(); back(); }} onCancelActionDescription={t.hints.back}

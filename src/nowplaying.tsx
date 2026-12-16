@@ -46,7 +46,12 @@ function LyricsPanel({ track }: { track: Track | null }) {
     if (!node) return;
     const focused = typeof document !== "undefined" ? document.activeElement : null;
     if (focused && focused !== node && box.current?.contains(focused)) node.focus?.({ preventScroll: true });
-    node.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    // Only the lyrics box scrolls: scrollIntoView also moved the whole page (cut at the top and bottom).
+    const lyricsBox = box.current;
+    if (lyricsBox) {
+      const top = node.offsetTop - lyricsBox.clientHeight / 2 + node.offsetHeight / 2;
+      lyricsBox.scrollTo?.({ top: Math.max(0, top), behavior: "smooth" });
+    }
   }, [active]);
   useEffect(() => { box.current?.scrollTo?.({ top: 0 }); }, [id, lyrics]);
 

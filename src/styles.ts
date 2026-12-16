@@ -2,7 +2,7 @@
 export const ACCENT = "#fa2d48";
 
 export const CSS = `
-.wv-root { position: relative; height: 100%; overflow: hidden; background: #0b0b0d; color: #fff;
+.wv-root { position: relative; height: 100%; overflow: hidden; overflow: clip; background: #0b0b0d; color: #fff;
   font-family: "SF Pro Display", "SF Pro Text", -apple-system, "Helvetica Neue", "Motiva Sans", Arial, sans-serif;
   -webkit-font-smoothing: antialiased; }
 .wv-scroll { position: absolute; inset: 40px 0 0 0; overflow-y: auto; padding: 18px 40px 24px; box-sizing: border-box;
@@ -90,7 +90,7 @@ export const CSS = `
 .wv-bg.wv-in { opacity: 1; }
 .wv-bg.wv-empty { background: radial-gradient(circle at 30% 30%, #5b2a3a, #1c1c1e 70%); filter: none; transform: none; }
 .wv-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .1), rgba(0, 0, 0, .45)); }
-.wv-np { position: absolute; inset: 44px 0 0 0; display: flex; justify-content: center; gap: 56px;
+.wv-np { position: absolute; inset: 44px 0 0 0; overflow: hidden; overflow: clip; display: flex; justify-content: center; gap: 56px;
   padding: 18px 48px 16px; box-sizing: border-box; }
 .wv-np-left { width: 380px; flex: none; display: flex; flex-direction: column; justify-content: center;
   min-height: 0; padding: 6px 0; box-sizing: border-box; }
@@ -124,7 +124,7 @@ export const CSS = `
 .wv-np-right { flex: 1; max-width: 620px; min-width: 0; display: flex; flex-direction: column; }
 
 .wv-credit { padding: 28px 12px 0; font-size: 11px; color: rgba(255, 255, 255, .22); }
-.wv-lyrics { flex: 1; min-height: 0; overflow-y: auto; padding: 34vh 6px 40vh; scrollbar-width: none;
+.wv-lyrics { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 34vh 6px 40vh; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 80%, transparent); }
 .wv-lyrics::-webkit-scrollbar { display: none; }
 .wv-lyric { font-size: 30px; font-weight: 800; line-height: 1.22; letter-spacing: -.3px; padding: 6px 12px;

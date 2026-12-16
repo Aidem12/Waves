@@ -40,3 +40,6 @@
   siguientes, así que se vaciaba); ahora muestra las reproducidas atenuadas, la actual y las siguientes.
   Favoritos (♥ en Reproduciendo y en el menú Y) y playlists propias (pestaña Playlists, crear, renombrar,
   eliminar, añadir y quitar canciones), guardadas por id en los ajustes del plugin.
+- Después: elegir una línea de la letra desplazaba la página entera (scrollIntoView mueve también los
+  contenedores con overflow oculto) y volvían las franjas arriba y abajo. Ahora solo se desplaza la caja de
+  la letra, la página usa `overflow: clip` y un guardián devuelve a 0 cualquier desplazamiento de la página.
