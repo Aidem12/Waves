@@ -29,6 +29,8 @@ function LyricsPanel({ track }: { track: Track | null }) {
   const [lyrics, setLyrics] = useState<Lyrics | null>(() => (id && lyricsSeen.get(id)) || null);
   const box = useRef<HTMLDivElement>(null);
   const placedFor = useRef<Lyrics | null>(null);
+  // Lyrics that failed (no connection) are looked for again when the screen or the network comes back.
+  const wakes = state.wakes;
   useEffect(() => {
     let alive = true;
     const known = id ? lyricsSeen.get(id) : undefined;
@@ -45,7 +47,7 @@ function LyricsPanel({ track }: { track: Track | null }) {
         .catch(() => { if (alive) setLyrics({ synced: false, lines: [] }); });
     }
     return () => { alive = false; };
-  }, [id]);
+  }, [id, wakes]);
   const lines = lyrics?.lines ?? [];
   let active = -1;
   if (lyrics?.synced) {
@@ -58,22 +60,49 @@ function LyricsPanel({ track }: { track: Track | null }) {
   // the next line. After that, every new line glides the view back to it, also after moving up or down
   // through the lyrics, and the focus moves with it so the next press starts from the line being sung.
   // Only the lyrics box scrolls: scrollIntoView also moved the whole page (cut at the top and bottom).
-  useLayoutEffect(() => {
+  // The glide is skipped (the line is placed at once) when it cannot be seen or would be long: a glide
+  // started with the screen off or under another Steam view could stop halfway and leave the lyrics lost.
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const place = (instant: boolean) => {
     const lyricsBox = box.current;
-    if (!lyricsBox || !lyrics) return;
-    const first = placedFor.current !== lyrics;
-    placedFor.current = lyrics;
-    const node = active >= 0 ? lyricsBox.querySelector(`[data-line="${active}"]`) as HTMLElement | null : null;
+    if (!lyricsBox) return;
+    const at = activeRef.current;
+    const node = at >= 0 ? lyricsBox.querySelector(`[data-line="${at}"]`) as HTMLElement | null : null;
     if (!node) {
-      if (first) lyricsBox.scrollTop = 0;
+      if (instant) lyricsBox.scrollTop = 0;
       return;
     }
     const focused = typeof document !== "undefined" ? document.activeElement : null;
     if (focused && focused !== node && lyricsBox.contains(focused)) node.focus?.({ preventScroll: true });
     const top = Math.max(0, node.offsetTop - lyricsBox.clientHeight / 2 + node.offsetHeight / 2);
-    if (first) lyricsBox.scrollTop = top;
+    const far = Math.abs(lyricsBox.scrollTop - top) > lyricsBox.clientHeight * 1.5;
+    const hidden = typeof document !== "undefined" && document.hidden;
+    if (instant || far || hidden) lyricsBox.scrollTop = top;
     else lyricsBox.scrollTo?.({ top, behavior: "smooth" });
+  };
+  useLayoutEffect(() => {
+    if (!box.current || !lyrics) return;
+    const first = placedFor.current !== lyrics;
+    placedFor.current = lyrics;
+    place(first);
   }, [active, lyrics]);
+  // Back from a screen off, the screenshots or a sleep: straight to the line being sung.
+  useLayoutEffect(() => { place(true); }, [wakes]);
+  // The box can get its real size after the lyrics are placed (shown while hidden, the page still opening):
+  // a placement made at size zero lands on the top, so every change of size places the line again.
+  useEffect(() => {
+    const lyricsBox = box.current;
+    if (!lyricsBox || typeof ResizeObserver === "undefined") return;
+    let height = -1;
+    const observer = new ResizeObserver(() => {
+      if (lyricsBox.clientHeight === height) return;
+      height = lyricsBox.clientHeight;
+      place(true);
+    });
+    observer.observe(lyricsBox);
+    return () => observer.disconnect();
+  }, [lyrics]);
 
   if (!lyrics) {
     return <div className="wv-lyrics-empty wv-fade">

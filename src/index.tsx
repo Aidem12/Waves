@@ -270,19 +270,49 @@ function watchVolume(): () => void {
   return () => handles.forEach(handle => { try { handle?.unregister(); } catch { /* already gone */ } });
 }
 
+/** The screen coming back (it was off, a Steam view such as the screenshots was on top, the console woke up,
+ * the network returned) tells the player, so the lyrics and the bar show the real place at once. */
+function watchWake(): () => void {
+  const onVisible = () => { if (!document.hidden) player.wake(); };
+  const onWake = () => player.wake();
+  if (typeof document !== "undefined") document.addEventListener?.("visibilitychange", onVisible);
+  if (typeof window !== "undefined") {
+    window.addEventListener?.("focus", onWake);
+    window.addEventListener?.("online", onWake);
+  }
+  let resume: Unregister;
+  try {
+    resume = (window as unknown as { SteamClient?: { System?: {
+      RegisterForOnResumeFromSuspend?: (callback: () => void) => Unregister;
+    } } }).SteamClient?.System?.RegisterForOnResumeFromSuspend?.(() => setTimeout(onWake, 1500));
+  } catch {
+    // A Steam without it: the other signals still work.
+  }
+  return () => {
+    if (typeof document !== "undefined") document.removeEventListener?.("visibilitychange", onVisible);
+    if (typeof window !== "undefined") {
+      window.removeEventListener?.("focus", onWake);
+      window.removeEventListener?.("online", onWake);
+    }
+    try { resume?.unregister(); } catch { /* already gone */ }
+  };
+}
+
 export default definePlugin(() => {
   void loadSteamLanguage();
   routerHook.addRoute(ROUTE, WavesPage, { exact: true });
   void player.refresh(false);
   getOptions().then(value => { if (value) volumeToast = value.volume_toast; }).catch(() => undefined);
-  const stopWatching = watchVolume();
+  const stopVolume = watchVolume();
+  const stopWake = watchWake();
   return {
     name: "Waves",
     titleView: <div className={staticClasses.Title}>Waves</div>,
     content: <Panel />,
     icon: <IoMusicalNotes />,
     onDismount() {
-      stopWatching();
+      stopVolume();
+      stopWake();
       player.destroy();
       routerHook.removeRoute(ROUTE);
     },
