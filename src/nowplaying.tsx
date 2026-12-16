@@ -12,6 +12,8 @@ import { Art, Backdrop, Button, PlayIcon, SEEK_STEP, VOLUME_STEP, albumTitle, fr
 type Panel = "lyrics" | "queue" | null;
 const QUEUE_SHOWN = 100;
 const HISTORY_SHOWN = 50;
+const QUEUE_TOP_GAP = 12;     // px left above the song playing (room for its shadow)
+const QUEUE_GLIDE_MS = 560;   // a little longer than the card's grow/shrink transition (.45 s)
 
 // The panel chosen last stays chosen while Steam runs.
 let savedPanel: Panel | undefined;
@@ -99,12 +101,34 @@ function QueuePanel({ openAlbum }: { openAlbum: (id: string) => void }) {
   const first = Math.max(0, state.index - HISTORY_SHOWN);
   const end = Math.min(state.queue.length, state.index + 1 + QUEUE_SHOWN);
   const rows = state.queue.slice(first, end);
+  // The list glides to the song playing. While it glides, the old card shrinks and the new one grows, so
+  // the place to reach is measured again on every frame: measured once at the start, the card ended up
+  // half hidden under the top of the list.
   useEffect(() => {
     const box = list.current;
-    const anchor = box?.querySelector(".wv-now-row") as HTMLElement | null;
-    if (!box || !anchor) return;
-    box.scrollTo?.({ top: Math.max(0, anchor.offsetTop - 10), behavior: scrolled.current ? "smooth" : "auto" });
-    scrolled.current = true;
+    if (!box) return;
+    const goal = () => {
+      const anchor = box.querySelector(".wv-now-row") as HTMLElement | null;
+      return anchor ? Math.max(0, anchor.offsetTop - QUEUE_TOP_GAP) : null;
+    };
+    if (!scrolled.current) {
+      const initial = goal();
+      if (initial != null) { box.scrollTop = initial; scrolled.current = true; }
+      return;
+    }
+    const from = box.scrollTop;
+    const start = typeof performance !== "undefined" ? performance.now() : Date.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const target = goal();
+      if (target == null) return;
+      const progress = Math.min(1, (now - start) / QUEUE_GLIDE_MS);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      box.scrollTop = progress < 1 ? from + (target - from) * eased : target;
+      if (progress < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
   }, [state.index, current?.id]);
   const menu = (track: Track, index: number, target?: EventTarget) => trackMenu(track, {
     target, openAlbum, removeFromQueue: index === state.index ? undefined : () => state.removeAt(index),
